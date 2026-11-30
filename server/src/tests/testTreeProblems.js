@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { evaluateSubmission } from "../services/pistonService.js";
+import { evaluateSubmission } from "../services/jdoodleService.js";
 import { treesGraphsProblems } from "../data/categories/treesGraphs.js";
 
 const solutions = {
@@ -384,7 +384,7 @@ if __name__ == "__main__":
 };
 
 async function runTests() {
-  console.log("🌲 Starting Tree Problems Verification against Piston...\n");
+  console.log("🌲 Starting Tree Problems Verification against JDoodle...\n");
 
   let totalPassed = 0;
   let totalProblems = 0;

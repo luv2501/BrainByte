@@ -16,7 +16,7 @@ async function callLLM(prompt, systemInstruction = "", fallbackContext = {}) {
 
   try {
     if (provider === "gemini") {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
       const payload = {
         contents: [
           {
@@ -31,7 +31,10 @@ async function callLLM(prompt, systemInstruction = "", fallbackContext = {}) {
       };
 
       const response = await axios.post(url, payload, {
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         timeout: 15000,
       });
 
@@ -135,7 +138,7 @@ export async function generateHint({
   const systemInstruction =
     "You are an expert algorithmic tutor named BrainByte AI (HINT_GENERATOR). " +
     "Your mission is to provide an intuitive, step-by-step hint for a coding problem WITHOUT giving away the complete solution or full code. " +
-    "Focus on algorithmic intuition, data structures, and edge cases. Keep the response concise, formatted with clear markdown.";
+    "Focus on algorithmic intuition, data structures, and edge cases. Keep the response concise, formatted with clear markdown, and format complexity like `O(n)` in backticks instead of LaTeX dollar signs.";
 
   let prompt = `Problem: ${problemTitle || "Coding Problem"}\n`;
   if (difficulty) prompt += `Difficulty: ${difficulty}\n`;

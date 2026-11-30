@@ -1,17 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { aiApi } from "../../api/aiApi.js";
-import {
-  Sparkles,
-  Lightbulb,
-  BookOpen,
-  Bug,
-  X,
-  Loader2,
-  Copy,
-  Check,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+import MarkdownText from "../common/MarkdownText.jsx";
+import { Sparkles, Lightbulb, BookOpen, Bug, X, Loader2, Copy, Check } from "lucide-react";
 
 export default function AIAssistantDrawer({
   problem,
@@ -30,6 +20,21 @@ export default function AIAssistantDrawer({
   });
   const [copied, setCopied] = useState(false);
 
+  // Clear stale AI responses whenever switching problems
+  useEffect(() => {
+    setResponses({ hint: "", explain: "", debug: "" });
+    setActiveTab("hint");
+  }, [problem?._id, problem?.slug]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleGetHint = async () => {
@@ -45,7 +50,7 @@ export default function AIAssistantDrawer({
     } catch (err) {
       setResponses((prev) => ({
         ...prev,
-        hint: `⚠️ Error fetching hint: ${err.message}`,
+        hint: `Error fetching hint: ${err.message}`,
       }));
     } finally {
       setLoading(false);
@@ -54,7 +59,10 @@ export default function AIAssistantDrawer({
 
   const handleExplainCode = async () => {
     if (!code || !code.trim()) {
-      setResponses((prev) => ({ ...prev, explain: "Please write some code first to explain." }));
+      setResponses((prev) => ({
+        ...prev,
+        explain: "Please write some code first to explain.",
+      }));
       return;
     }
 
@@ -71,7 +79,7 @@ export default function AIAssistantDrawer({
     } catch (err) {
       setResponses((prev) => ({
         ...prev,
-        explain: `⚠️ Error generating explanation: ${err.message}`,
+        explain: `Error generating explanation: ${err.message}`,
       }));
     } finally {
       setLoading(false);
@@ -80,9 +88,14 @@ export default function AIAssistantDrawer({
 
   const handleDebugCode = async () => {
     if (!code || !code.trim()) {
-      setResponses((prev) => ({ ...prev, debug: "Please write some code first to debug." }));
+      setResponses((prev) => ({
+        ...prev,
+        debug: "Please write some code first to debug.",
+      }));
       return;
     }
+
+    const firstFailure = lastExecutionResult?.results?.find((r) => !r.passed);
 
     try {
       setLoading(true);
@@ -92,29 +105,35 @@ export default function AIAssistantDrawer({
         problemId: problem._id,
         slug: problem.slug,
         errorDetails:
+          firstFailure?.stderr ||
+          firstFailure?.compile_output ||
           lastExecutionResult?.stderr ||
           lastExecutionResult?.compile_output ||
           (lastExecutionResult?.status !== "Accepted" ? lastExecutionResult?.status : ""),
-        input: lastExecutionResult?.results?.[0]?.input || "",
-        expectedOutput: lastExecutionResult?.results?.[0]?.expectedOutput || "",
-        actualOutput: lastExecutionResult?.results?.[0]?.actualOutput || lastExecutionResult?.stdout || "",
+        input: firstFailure?.input || "",
+        expectedOutput: firstFailure?.expectedOutput || "",
+        actualOutput: firstFailure?.actualOutput || lastExecutionResult?.stdout || "",
       });
       setResponses((prev) => ({ ...prev, debug: data.debugAdvice }));
     } catch (err) {
       setResponses((prev) => ({
         ...prev,
-        debug: `⚠️ Error analyzing code: ${err.message}`,
+        debug: `Error analyzing code: ${err.message}`,
       }));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleCopy = (text) => {
+  const handleCopy = async (text) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard unavailable
+    }
   };
 
   const tabs = [
@@ -126,8 +145,10 @@ export default function AIAssistantDrawer({
   const currentContent = responses[activeTab];
 
   return (
-    <div className="flex flex-col h-full bg-[#0d0e14] border-t lg:border-t-0 lg:border-l border-white/[0.08] text-slate-200">
-      {/* Drawer Header */}
+    <aside
+      aria-label="BrainByte AI Assistant"
+      className="flex flex-col h-full bg-[#0d0e14] border-t lg:border-t-0 lg:border-l border-white/[0.08] text-slate-200"
+    >
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-[#12141c]">
         <div className="flex items-center gap-2">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-red-500 to-cyan-500 flex items-center justify-center p-1">
@@ -138,14 +159,15 @@ export default function AIAssistantDrawer({
           </span>
         </div>
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close AI assistant"
           className="p-1 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Action Tabs Bar */}
       <div className="grid grid-cols-3 p-2 gap-1.5 border-b border-white/[0.06] bg-[#0a0b0e]">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -153,9 +175,10 @@ export default function AIAssistantDrawer({
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => {
                 setActiveTab(tab.id);
-                if (!responses[tab.id]) {
+                if (!responses[tab.id] && !loading) {
                   tab.handler();
                 }
               }}
@@ -182,10 +205,9 @@ export default function AIAssistantDrawer({
         })}
       </div>
 
-      {/* Content Area */}
       <div className="flex-1 p-4 overflow-y-auto space-y-4">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-mono uppercase text-slate-500 tracking-wider">
+          <span className="text-[11px] font-mono uppercase text-slate-400 tracking-wider">
             {activeTab === "hint"
               ? "Progressive Hint"
               : activeTab === "explain"
@@ -196,8 +218,9 @@ export default function AIAssistantDrawer({
           <div className="flex items-center gap-2">
             {currentContent && (
               <button
+                type="button"
                 onClick={() => handleCopy(currentContent)}
-                className="flex items-center gap-1 px-2 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] text-[11px] text-slate-400 hover:text-slate-200 transition-colors"
+                className="flex items-center gap-1 px-2 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] text-[11px] text-slate-300 transition-colors"
               >
                 {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                 <span>{copied ? "Copied" : "Copy"}</span>
@@ -205,14 +228,15 @@ export default function AIAssistantDrawer({
             )}
 
             <button
+              type="button"
               onClick={() => {
                 const currentTabObj = tabs.find((t) => t.id === activeTab);
                 if (currentTabObj) currentTabObj.handler();
               }}
               disabled={loading}
-              className="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.1] text-[11px] text-slate-300 hover:text-white font-medium transition-colors disabled:opacity-50"
+              className="px-2.5 py-1 rounded bg-white/[0.06] hover:bg-white/[0.1] text-[11px] text-slate-200 font-medium transition-colors disabled:opacity-50"
             >
-              {loading ? "Generating..." : "Regenerate"}
+              {loading ? "Generating..." : currentContent ? "Regenerate" : "Generate"}
             </button>
           </div>
         </div>
@@ -223,8 +247,8 @@ export default function AIAssistantDrawer({
             <p className="text-xs font-mono animate-pulse">BrainByte AI is thinking...</p>
           </div>
         ) : currentContent ? (
-          <div className="p-4 rounded-xl bg-[#12141c] border border-white/[0.06] text-xs leading-relaxed text-slate-200 space-y-2 whitespace-pre-wrap font-sans">
-            {currentContent}
+          <div className="p-4 rounded-xl bg-[#12141c] border border-white/[0.06] text-xs font-sans">
+            <MarkdownText content={currentContent} />
           </div>
         ) : (
           <div className="py-12 text-center space-y-3">
@@ -239,7 +263,6 @@ export default function AIAssistantDrawer({
           </div>
         )}
       </div>
-    </div>
+    </aside>
   );
 }
-

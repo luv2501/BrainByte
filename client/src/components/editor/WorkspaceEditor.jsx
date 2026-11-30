@@ -1,20 +1,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import Editor from "@monaco-editor/react";
-import {
-  RotateCcw,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
-  Minimize2,
-  Copy,
-  Check,
-  Code2,
-  Terminal,
-} from "lucide-react";
+import { RotateCcw, ZoomIn, ZoomOut, Maximize2, Minimize2, Copy, Check } from "lucide-react";
 
-/**
- * Custom Monaco theme definition matching BrainByte Obsidian & Crimson design system
- */
 const defineBrainByteTheme = (monaco) => {
   monaco.editor.defineTheme("brainbyte-obsidian", {
     base: "vs-dark",
@@ -59,22 +46,36 @@ export default function WorkspaceEditor({
   onToggleMaximize,
 }) {
   const [fontSize, setFontSize] = useState(() => {
-    const saved = localStorage.getItem("brainbyte_editor_fontsize");
-    return saved ? parseInt(saved, 10) : 14;
+    const saved = parseInt(localStorage.getItem("brainbyte_editor_fontsize") || "", 10);
+    return Number.isFinite(saved) && saved >= 11 && saved <= 24 ? saved : 14;
   });
   const [copied, setCopied] = useState(false);
   const editorRef = useRef(null);
+  const bodyRef = useRef(null);
 
   const handleEditorDidMount = (editor, monaco) => {
     editorRef.current = editor;
     defineBrainByteTheme(monaco);
     monaco.editor.setTheme("brainbyte-obsidian");
-
-    // Force layout update once mounted
-    setTimeout(() => {
-      editor.layout();
-    }, 50);
+    setTimeout(() => editor.layout(), 50);
   };
+
+  useEffect(() => {
+    if (!bodyRef.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (editorRef.current) {
+        editorRef.current.layout();
+      }
+    });
+    observer.observe(bodyRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.layout();
+    }
+  }, [fontSize, isMaximized]);
 
   const handleFontSizeChange = (delta) => {
     setFontSize((prev) => {
@@ -90,17 +91,10 @@ export default function WorkspaceEditor({
       await navigator.clipboard.writeText(code);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (e) {
-      console.warn("Failed to copy code to clipboard", e);
+    } catch {
+      // Clipboard write unavailable
     }
   };
-
-  // Keep Monaco layout in sync when window or panels resize
-  useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.layout();
-    }
-  }, [fontSize, isMaximized]);
 
   const fileExtensionMap = {
     javascript: "js",
@@ -115,9 +109,7 @@ export default function WorkspaceEditor({
 
   return (
     <div className="flex-1 flex flex-col bg-[#0a0b10] min-h-0 overflow-hidden relative border-b border-white/[0.06]">
-      {/* Professional Editor Toolbar */}
       <div className="h-9 px-3 border-b border-white/[0.06] bg-[#0e1017] flex items-center justify-between shrink-0 select-none">
-        {/* Left: File indicator & Language icon */}
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.06] text-xs font-mono text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
@@ -128,15 +120,15 @@ export default function WorkspaceEditor({
           </span>
         </div>
 
-        {/* Right: Controls (Font +/- , Copy, Reset, Maximize) */}
         <div className="flex items-center gap-1">
-          {/* Font Controls */}
           <div className="flex items-center bg-white/[0.03] border border-white/[0.06] rounded-md px-1 py-0.5 mr-1">
             <button
+              type="button"
               onClick={() => handleFontSizeChange(-1)}
               title="Decrease font size"
+              aria-label="Decrease font size"
               disabled={fontSize <= 11}
-              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:text-slate-400 transition-colors"
+              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
@@ -144,19 +136,22 @@ export default function WorkspaceEditor({
               {fontSize}px
             </span>
             <button
+              type="button"
               onClick={() => handleFontSizeChange(1)}
               title="Increase font size"
+              aria-label="Increase font size"
               disabled={fontSize >= 24}
-              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:hover:text-slate-400 transition-colors"
+              className="p-1 text-slate-400 hover:text-white disabled:opacity-30 transition-colors"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Copy code button */}
           <button
+            type="button"
             onClick={handleCopyCode}
             title="Copy code"
+            aria-label="Copy code"
             className="p-1.5 rounded-md hover:bg-white/[0.06] text-slate-400 hover:text-slate-200 transition-colors"
           >
             {copied ? (
@@ -166,23 +161,25 @@ export default function WorkspaceEditor({
             )}
           </button>
 
-          {/* Reset template button */}
           {onResetCode && (
             <button
+              type="button"
               onClick={onResetCode}
-              title="Reset code template"
+              title="Reset code to starter template"
+              aria-label="Reset code to starter template"
               className="p-1.5 rounded-md hover:bg-white/[0.06] text-slate-400 hover:text-amber-400 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Maximize / restore editor */}
           {onToggleMaximize && (
             <button
+              type="button"
               onClick={onToggleMaximize}
-              title={isMaximized ? "Restore layout" : "Maximize editor"}
-              className={`p-1.5 rounded-md transition-colors ${
+              title={isMaximized ? "Restore split layout" : "Maximize editor"}
+              aria-label={isMaximized ? "Restore split layout" : "Maximize editor"}
+              className={`hidden lg:inline-flex p-1.5 rounded-md transition-colors ${
                 isMaximized
                   ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
                   : "hover:bg-white/[0.06] text-slate-400 hover:text-slate-200"
@@ -198,30 +195,17 @@ export default function WorkspaceEditor({
         </div>
       </div>
 
-      {/* Editor Body */}
-      <div className="flex-1 w-full h-full relative overflow-hidden min-h-0">
+      <div ref={bodyRef} className="flex-1 w-full h-full relative overflow-hidden min-h-0">
         <Editor
           height="100%"
           width="100%"
-          language={
-            language === "cpp"
-              ? "cpp"
-              : language === "java"
-              ? "java"
-              : language === "python"
-              ? "python"
-              : language === "typescript"
-              ? "typescript"
-              : language === "c"
-              ? "c"
-              : "javascript"
-          }
+          language={language}
           theme="vs-dark"
           value={code}
           onChange={(val) => onChange && onChange(val || "")}
           onMount={handleEditorDidMount}
           options={{
-            fontSize: fontSize,
+            fontSize,
             fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
             fontLigatures: true,
             minimap: { enabled: false },
@@ -237,7 +221,7 @@ export default function WorkspaceEditor({
             renderLineHighlight: "all",
             overviewRulerBorder: false,
             bracketPairColorization: { enabled: true },
-            wordWrap: "off",
+            wordWrap: "on",
           }}
         />
       </div>

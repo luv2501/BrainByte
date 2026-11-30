@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { evaluateSubmission } from "../services/pistonService.js";
+import { evaluateSubmission } from "../services/jdoodleService.js";
 import { arrayProblems } from "../data/categories/arrays.js";
 
 const solutions = {
@@ -147,7 +147,7 @@ main();`,
 };
 
 async function runTests() {
-  console.log("Testing all 8 Array problems against Piston execution:\n");
+  console.log("Testing all 8 Array problems against JDoodle execution:\n");
   let allPassed = true;
 
   for (const prob of arrayProblems) {
@@ -173,7 +173,7 @@ async function runTests() {
     if (!isPass) {
       allPassed = false;
       console.log("Failure results:", JSON.stringify(result.results, null, 2));
-      const { runCode } = await import("../services/pistonService.js");
+      const { runCode } = await import("../services/jdoodleService.js");
       const direct = await runCode(sol.code, sol.language, prob.testCases[0].input);
       console.log("Direct runCode result:", JSON.stringify(direct, null, 2));
     }

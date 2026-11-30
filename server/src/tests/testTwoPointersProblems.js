@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { evaluateSubmission } from "../services/pistonService.js";
+import { evaluateSubmission } from "../services/jdoodleService.js";
 import { twoPointersProblems } from "../data/categories/twoPointers.js";
 
 const solutions = {
@@ -190,7 +190,7 @@ if __name__ == '__main__':
 };
 
 async function runTests() {
-  console.log("Testing all 8 Two Pointers & Sliding Window problems against Piston execution:\n");
+  console.log("Testing all 8 Two Pointers & Sliding Window problems against JDoodle execution:\n");
   let allPassed = true;
 
   for (const prob of twoPointersProblems) {

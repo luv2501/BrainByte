@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { evaluateSubmission } from "../services/pistonService.js";
+import { evaluateSubmission } from "../services/jdoodleService.js";
 import { linkedListProblems } from "../data/categories/linkedLists.js";
 
 const solutions = {
@@ -264,7 +264,7 @@ main();`,
 };
 
 async function runTests() {
-  console.log("Testing all 5 Linked List problems against Piston execution:\n");
+  console.log("Testing all 5 Linked List problems against JDoodle execution:\n");
   let allPassed = true;
 
   for (const prob of linkedListProblems) {

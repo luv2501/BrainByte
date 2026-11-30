@@ -5,6 +5,7 @@ import app from "../app.js";
 import User from "../models/User.js";
 import Problem from "../models/Problem.js";
 import Submission from "../models/Submission.js";
+import { getJwtSecret } from "../utils/jwt.js";
 
 const PORT = 5059;
 let server;
@@ -109,7 +110,7 @@ async function runTests() {
   }
 
   if (dbConnected) {
-    const secret = process.env.JWT_SECRET || "brainbyte_super_secret_jwt_dev_key_2024";
+    const secret = getJwtSecret();
 
     const userA = await User.create({
       username: `submit_user_a_${Date.now()}`,

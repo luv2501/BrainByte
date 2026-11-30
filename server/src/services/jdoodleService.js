@@ -1,7 +1,4 @@
 import axios from "axios";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 /**
  * JDoodle Language and Version Configuration
@@ -300,9 +297,13 @@ export const runCode = async (sourceCode, language, stdin = "") => {
     // Check JDoodle API level error status (401, 429, 400 etc.)
     if (statusCode && statusCode !== 200) {
       const errorMsg = data.error || data.message || `JDoodle returned status code ${statusCode}`;
+      const isQuota = statusCode === 429 || /limit|quota|credit/i.test(errorMsg);
+      const stderrMessage = isQuota
+        ? `JDoodle daily execution limit reached (HTTP ${statusCode}): ${errorMsg}. Free-tier execution credits are exhausted; try again after reset or update JDoodle credentials.`
+        : `JDoodle error (HTTP ${statusCode}): ${errorMsg}`;
       return {
         stdout: "",
-        stderr: `JDoodle error (HTTP ${statusCode}): ${errorMsg}`,
+        stderr: stderrMessage,
         compile_output: "",
         status: "Execution Provider Error",
         time: "0.00",
@@ -368,7 +369,10 @@ export const runCode = async (sourceCode, language, stdin = "") => {
     // return a clear execution-provider error. Do NOT execute code locally.
     const httpStatus = error.response?.status;
     const msg = error.response?.data?.error || error.response?.data?.message || error.message || "Execution provider unavailable";
-    const detail = httpStatus
+    const isQuota = httpStatus === 429 || /limit|quota|credit/i.test(msg);
+    const detail = isQuota
+      ? `JDoodle daily execution limit reached (HTTP ${httpStatus || 429}): ${msg}. Free-tier execution credits are exhausted; try again after reset or update JDoodle credentials.`
+      : httpStatus
       ? `JDoodle API error (HTTP ${httpStatus}): ${msg}`
       : `JDoodle API unreachable: ${msg}`;
 
@@ -469,7 +473,15 @@ export const evaluateSubmission = async (sourceCode, language, testCases = []) =
         overallVerdict = "Wrong Answer";
       }
 
-      break;
+      return {
+        verdict: overallVerdict,
+        passedTests,
+        totalTests: testCases.length,
+        results,
+        totalTime: totalTime.toFixed(3),
+        stderr: execResult.stderr || "",
+        compile_output: execResult.compile_output || "",
+      };
     }
   }
 

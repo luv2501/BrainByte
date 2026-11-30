@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import app from "../app.js";
 import User from "../models/User.js";
+import { getJwtSecret } from "../utils/jwt.js";
 
 const PORT = 5055;
 let server;
@@ -86,7 +87,7 @@ async function runTests() {
 
   // Test 3: JWT Token Generation & Verification
   await test("JWT Token Generation & Verification", () => {
-    const secret = process.env.JWT_SECRET || "brainbyte_super_secret_jwt_dev_key_2024";
+    const secret = getJwtSecret();
     const payload = { id: "test_user_123" };
     const token = jwt.sign(payload, secret, { expiresIn: "1h" });
     const decoded = jwt.verify(token, secret);

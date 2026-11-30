@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 
-import { evaluateSubmission } from "../services/pistonService.js";
+import { evaluateSubmission } from "../services/jdoodleService.js";
 import { stackQueueProblems } from "../data/categories/stackQueue.js";
 
 const solutions = {
@@ -151,7 +151,7 @@ if __name__ == '__main__':
 };
 
 async function runTests() {
-  console.log("Testing all 6 Stack & Queue problems against Piston execution:\n");
+  console.log("Testing all 6 Stack & Queue problems against JDoodle execution:\n");
   let allPassed = true;
 
   for (const prob of stackQueueProblems) {

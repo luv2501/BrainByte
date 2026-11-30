@@ -10,5 +10,9 @@ export const problemApi = {
     const response = await apiClient.get(`/problems/${slug}`);
     return response.data;
   },
-};
 
+  toggleSaveProblem: async (id) => {
+    const response = await apiClient.post(`/problems/${id}/save`);
+    return response.data;
+  },
+};

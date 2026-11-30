@@ -23,22 +23,27 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Global response interceptor to handle user-friendly errors
+// Global response interceptor for consistent errors and session invalidation
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // Standardize error message extraction
     const message =
       error.response?.data?.message ||
       error.response?.data?.error ||
       (error.code === "ECONNABORTED"
         ? "Request timed out. Please try again."
+        : !error.response
+        ? "Unable to reach the server. Please check your connection."
         : "An unexpected error occurred. Please try again.");
 
-    // Handle token expiration
-    if (error.response?.status === 401 && !window.location.pathname.includes("/login")) {
+    if (
+      error.response?.status === 401 &&
+      !window.location.pathname.includes("/login") &&
+      !window.location.pathname.includes("/signup")
+    ) {
       localStorage.removeItem("brainbyte_token");
       localStorage.removeItem("brainbyte_user");
+      window.dispatchEvent(new CustomEvent("brainbyte:unauthorized"));
     }
 
     return Promise.reject(new Error(message));
@@ -46,4 +51,3 @@ apiClient.interceptors.response.use(
 );
 
 export default apiClient;
-

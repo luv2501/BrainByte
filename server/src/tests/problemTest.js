@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import app from "../app.js";
 import Problem from "../models/Problem.js";
 import User from "../models/User.js";
+import { getJwtSecret } from "../utils/jwt.js";
 import {
   createProblem,
   updateProblem,
@@ -218,7 +219,7 @@ async function runTests() {
       password: "password123",
     });
 
-    const secret = process.env.JWT_SECRET || "brainbyte_super_secret_jwt_dev_key_2024";
+    const secret = getJwtSecret();
     const token = jwt.sign({ id: testUser._id }, secret);
     const authHeaders = { Authorization: `Bearer ${token}` };
 

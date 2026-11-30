@@ -20,9 +20,4 @@ export const authApi = {
     const response = await apiClient.post("/auth/google", { access_token });
     return response.data;
   },
-  githubAuth: async (access_token) => {
-    const response = await apiClient.post("/auth/github", { access_token });
-    return response.data;
-  },
 };
-

@@ -5,8 +5,20 @@ export const notFound = (req, res, next) => {
 };
 
 export const errorHandler = (err, req, res, next) => {
-  let statusCode = res.statusCode === 200 ? 500 : res.statusCode;
+  let statusCode = err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
   let message = err.message || "Internal Server Error";
+
+  // Malformed JSON request body
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    statusCode = 400;
+    message = "Invalid JSON payload";
+  }
+
+  // Request payload too large
+  if (err.type === "entity.too.large") {
+    statusCode = 413;
+    message = "Request payload exceeds the maximum allowed size";
+  }
 
   // Mongoose validation error
   if (err.name === "ValidationError") {
@@ -45,4 +57,3 @@ export const errorHandler = (err, req, res, next) => {
     stack: process.env.NODE_ENV === "production" ? null : err.stack,
   });
 };
-
