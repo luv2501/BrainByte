@@ -1,6 +1,6 @@
-import mongoose from "mongoose";
 import Problem from "../models/Problem.js";
 import { generateHint, explainCode, debugCode } from "../services/aiService.js";
+import { buildProblemLookupQuery } from "../utils/problemLookup.js";
 
 /**
  * Helper to fetch and sanitize problem context from MongoDB.
@@ -11,15 +11,7 @@ async function resolveProblemContext(identifier) {
     return null;
   }
 
-  const trimmed = identifier.trim();
-  let query;
-  if (mongoose.Types.ObjectId.isValid(trimmed)) {
-    query = { _id: trimmed };
-  } else {
-    query = { slug: trimmed.toLowerCase() };
-  }
-
-  const problem = await Problem.findOne(query);
+  const problem = await Problem.findOne(buildProblemLookupQuery(identifier));
   if (!problem) {
     return null;
   }
@@ -65,22 +57,25 @@ export const getAIHint = async (req, res, next) => {
     let problemContext = null;
 
     if (identifier) {
+      if (typeof identifier !== "string") {
+        return res.status(400).json({ message: "Invalid problem identifier" });
+      }
       problemContext = await resolveProblemContext(identifier);
       if (!problemContext) {
         return res.status(404).json({ message: "Problem not found" });
       }
     }
 
-    const finalTitle = problemContext?.problemTitle || problemTitle;
-    const finalDescription = problemContext?.description || description;
-    const finalDifficulty = problemContext?.difficulty || difficulty;
+    const finalTitle = problemContext?.problemTitle || (typeof problemTitle === "string" ? problemTitle : "");
+    const finalDescription = problemContext?.description || (typeof description === "string" ? description : "");
+    const finalDifficulty = problemContext?.difficulty || (typeof difficulty === "string" ? difficulty : null);
     const finalTags = problemContext?.tags || tags || [];
     const finalConstraints = problemContext?.constraints || constraints || [];
     const finalExamples = problemContext?.examples || examples || [];
     const existingHints = problemContext?.existingHints || [];
     const sampleTestCases = problemContext?.sampleTestCases || [];
 
-    if (!finalTitle && !finalDescription && !currentCode) {
+    if (!finalTitle && !finalDescription && !(typeof currentCode === "string" && currentCode.trim())) {
       return res.status(400).json({
         message:
           "Please provide problem information (problemId, slug, title, description) or current code to receive a hint.",
@@ -98,8 +93,8 @@ export const getAIHint = async (req, res, next) => {
       examples: finalExamples,
       sampleTestCases,
       existingHints,
-      currentCode,
-      language,
+      currentCode: typeof currentCode === "string" ? currentCode : "",
+      language: typeof language === "string" ? language : "javascript",
     });
 
     res.json(result);
@@ -131,19 +126,22 @@ export const getCodeExplanation = async (req, res, next) => {
     let problemContext = null;
 
     if (identifier) {
+      if (typeof identifier !== "string") {
+        return res.status(400).json({ message: "Invalid problem identifier" });
+      }
       problemContext = await resolveProblemContext(identifier);
       if (!problemContext) {
         return res.status(404).json({ message: "Problem not found" });
       }
     }
 
-    const finalTitle = problemContext?.problemTitle || problemTitle || "";
-    const finalDescription = problemContext?.description || description || "";
+    const finalTitle = problemContext?.problemTitle || (typeof problemTitle === "string" ? problemTitle : "");
+    const finalDescription = problemContext?.description || (typeof description === "string" ? description : "");
     const finalConstraints = problemContext?.constraints || constraints || [];
 
     const result = await explainCode({
       code,
-      language,
+      language: typeof language === "string" ? language : "javascript",
       problemId: problemContext?.problemId || null,
       problemSlug: problemContext?.problemSlug || null,
       problemTitle: finalTitle,
@@ -185,20 +183,23 @@ export const getDebugAdvice = async (req, res, next) => {
     let problemContext = null;
 
     if (identifier) {
+      if (typeof identifier !== "string") {
+        return res.status(400).json({ message: "Invalid problem identifier" });
+      }
       problemContext = await resolveProblemContext(identifier);
       if (!problemContext) {
         return res.status(404).json({ message: "Problem not found" });
       }
     }
 
-    const finalTitle = problemContext?.problemTitle || problemTitle || "";
-    const finalDescription = problemContext?.description || description || "";
+    const finalTitle = problemContext?.problemTitle || (typeof problemTitle === "string" ? problemTitle : "");
+    const finalDescription = problemContext?.description || (typeof description === "string" ? description : "");
     const finalConstraints = problemContext?.constraints || constraints || [];
     const sampleTestCases = problemContext?.sampleTestCases || [];
 
     const result = await debugCode({
       code,
-      language,
+      language: typeof language === "string" ? language : "javascript",
       problemId: problemContext?.problemId || null,
       problemSlug: problemContext?.problemSlug || null,
       problemTitle: finalTitle,
@@ -206,10 +207,10 @@ export const getDebugAdvice = async (req, res, next) => {
       constraints: finalConstraints,
       sampleTestCases,
       difficulty: problemContext?.difficulty || null,
-      errorDetails,
-      input,
-      expectedOutput,
-      actualOutput,
+      errorDetails: typeof errorDetails === "string" ? errorDetails : "",
+      input: typeof input === "string" ? input : "",
+      expectedOutput: typeof expectedOutput === "string" ? expectedOutput : "",
+      actualOutput: typeof actualOutput === "string" ? actualOutput : "",
     });
 
     res.json(result);

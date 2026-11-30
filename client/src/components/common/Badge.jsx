@@ -18,7 +18,7 @@ export function DifficultyBadge({ difficulty, size = "md", className = "" }) {
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-md border ${currentStyle} ${currentSize} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap font-medium rounded-md border ${currentStyle} ${currentSize} ${className}`}
     >
       {difficulty}
     </span>
@@ -32,6 +32,8 @@ export function VerdictBadge({ verdict, className = "" }) {
     "Time Limit Exceeded": "bg-amber-500/15 text-amber-400 border-amber-500/30",
     "Runtime Error": "bg-purple-500/15 text-purple-400 border-purple-500/30",
     "Compilation Error": "bg-orange-500/15 text-orange-400 border-orange-500/30",
+    "Execution Provider Error": "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    Error: "bg-red-500/15 text-red-400 border-red-500/30",
     Pending: "bg-slate-500/15 text-slate-400 border-slate-500/30",
   };
 
@@ -39,7 +41,7 @@ export function VerdictBadge({ verdict, className = "" }) {
 
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${currentStyle} ${className}`}
+      className={`inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold border ${currentStyle} ${className}`}
     >
       {verdict}
     </span>
@@ -47,19 +49,19 @@ export function VerdictBadge({ verdict, className = "" }) {
 }
 
 export function TagBadge({ tag, onClick, active = false, className = "" }) {
-  return (
-    <span
-      onClick={onClick}
-      className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
-        onClick ? "cursor-pointer" : ""
-      } ${
-        active
-          ? "bg-white/[0.15] text-white border-white/30"
-          : "bg-white/[0.03] text-slate-400 border-white/[0.08] hover:bg-white/[0.08] hover:text-slate-200"
-      } ${className}`}
-    >
-      {tag}
-    </span>
-  );
-}
+  const baseClass = `inline-flex items-center whitespace-nowrap shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${
+    active
+      ? "bg-red-500/15 text-white border-red-500/40 shadow-[0_0_10px_rgba(239,68,68,0.15)]"
+      : "bg-white/[0.03] text-slate-400 border-white/[0.08] hover:bg-white/[0.08] hover:text-slate-200"
+  } ${className}`;
 
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={baseClass}>
+        {tag}
+      </button>
+    );
+  }
+
+  return <span className={baseClass}>{tag}</span>;
+}

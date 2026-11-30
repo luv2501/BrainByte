@@ -1,105 +1,133 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from "react";
 import { authApi } from "../api/authApi.js";
 
 const AuthContext = createContext(null);
 
-export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
+function readStoredUser() {
+  try {
     const saved = localStorage.getItem("brainbyte_user");
     return saved ? JSON.parse(saved) : null;
-  });
+  } catch {
+    localStorage.removeItem("brainbyte_user");
+    return null;
+  }
+}
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(readStoredUser);
   const [token, setToken] = useState(() => localStorage.getItem("brainbyte_token"));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem("brainbyte_token")));
+  const skipNextVerifyRef = useRef(false);
 
-  // Validate session on mount
-  useEffect(() => {
-    const initAuth = async () => {
-      if (token) {
-        try {
-          const freshUser = await authApi.getMe();
-          setUser(freshUser);
-          localStorage.setItem("brainbyte_user", JSON.stringify(freshUser));
-        } catch (err) {
-          console.warn("Session expired or invalid:", err.message);
-          logout();
-        }
-      }
-      setLoading(false);
-    };
-
-    initAuth();
-  }, [token]);
-
-  const login = async (email, password) => {
-    const data = await authApi.login(email, password);
-    // Backend returns a flat object: { _id, username, email, token, xp, streak, ... }
-    const { token: receivedToken, ...userFields } = data;
+  const persistSession = useCallback((receivedToken, userFields) => {
+    skipNextVerifyRef.current = true;
     setToken(receivedToken);
     setUser(userFields);
     localStorage.setItem("brainbyte_token", receivedToken);
     localStorage.setItem("brainbyte_user", JSON.stringify(userFields));
+    setLoading(false);
+  }, []);
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+    localStorage.removeItem("brainbyte_token");
+    localStorage.removeItem("brainbyte_user");
+    setLoading(false);
+  }, []);
+
+  // Validate stored token on initial mount or external token updates
+  useEffect(() => {
+    let active = true;
+
+    const initAuth = async () => {
+      if (!token) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      if (skipNextVerifyRef.current) {
+        skipNextVerifyRef.current = false;
+        if (active) setLoading(false);
+        return;
+      }
+
+      try {
+        const freshUser = await authApi.getMe();
+        if (active) {
+          setUser(freshUser);
+          localStorage.setItem("brainbyte_user", JSON.stringify(freshUser));
+        }
+      } catch {
+        if (active) logout();
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    initAuth();
+    return () => {
+      active = false;
+    };
+  }, [token, logout]);
+
+  // Sync React state if any API request receives 401 Unauthorized
+  useEffect(() => {
+    const handleUnauthorized = () => logout();
+    window.addEventListener("brainbyte:unauthorized", handleUnauthorized);
+    return () => window.removeEventListener("brainbyte:unauthorized", handleUnauthorized);
+  }, [logout]);
+
+  const login = async (email, password) => {
+    const data = await authApi.login(email, password);
+    const { token: receivedToken, ...userFields } = data;
+    persistSession(receivedToken, userFields);
     return data;
   };
 
   const loginWithGoogle = async (access_token) => {
     const data = await authApi.googleAuth(access_token);
     const { token: receivedToken, ...userFields } = data;
-    setToken(receivedToken);
-    setUser(userFields);
-    localStorage.setItem("brainbyte_token", receivedToken);
-    localStorage.setItem("brainbyte_user", JSON.stringify(userFields));
+    persistSession(receivedToken, userFields);
     return data;
   };
 
   /**
-   * Called by GitHubSuccessPage after the server-side redirect flow.
-   * The backend already verified the GitHub token; we receive the final
-   * BrainByte JWT and user object directly — no extra API call needed.
+   * Hydrates session from a GitHub OAuth callback token by fetching the verified profile.
    */
-  const loginWithGitHub = (receivedToken, userFields) => {
-    setToken(receivedToken);
-    setUser(userFields);
+  const loginWithGitHubToken = useCallback(async (receivedToken) => {
     localStorage.setItem("brainbyte_token", receivedToken);
-    localStorage.setItem("brainbyte_user", JSON.stringify(userFields));
-  };
+    const freshUser = await authApi.getMe();
+    persistSession(receivedToken, freshUser);
+    return freshUser;
+  }, [persistSession]);
 
   const register = async (username, email, password) => {
     const data = await authApi.register(username, email, password);
-    // Backend returns a flat object: { _id, username, email, token, xp, streak, ... }
     const { token: receivedToken, ...userFields } = data;
-    setToken(receivedToken);
-    setUser(userFields);
-    localStorage.setItem("brainbyte_token", receivedToken);
-    localStorage.setItem("brainbyte_user", JSON.stringify(userFields));
+    persistSession(receivedToken, userFields);
     return data;
   };
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    localStorage.removeItem("brainbyte_token");
-    localStorage.removeItem("brainbyte_user");
-  };
-
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     if (!token) return;
     try {
       const freshUser = await authApi.getMe();
       setUser(freshUser);
       localStorage.setItem("brainbyte_user", JSON.stringify(freshUser));
-    } catch (err) {
-      console.error("Failed to refresh user:", err.message);
+    } catch {
+      // Handled by interceptor if 401
     }
-  };
+  }, [token]);
 
-  const updateUserStats = (newStats) => {
+  const updateUserStats = useCallback((newStats) => {
     setUser((prev) => {
       if (!prev) return null;
       const updated = { ...prev, ...newStats };
       localStorage.setItem("brainbyte_user", JSON.stringify(updated));
       return updated;
     });
-  };
+  }, []);
 
   return (
     <AuthContext.Provider
@@ -107,10 +135,10 @@ export const AuthProvider = ({ children }) => {
         user,
         token,
         loading,
-        isAuthenticated: !!user && !!token,
+        isAuthenticated: Boolean(user && token),
         login,
         loginWithGoogle,
-        loginWithGitHub,
+        loginWithGitHubToken,
         register,
         logout,
         refreshUser,
@@ -129,4 +157,3 @@ export const useAuth = () => {
   }
   return context;
 };
-

@@ -4,6 +4,19 @@ import Submission from "../models/Submission.js";
 import User from "../models/User.js";
 import { runCode, evaluateSubmission } from "../services/jdoodleService.js";
 import { recordAcceptedSolveStreak, syncAndGetEffectiveStreak } from "../utils/streak.js";
+import { buildProblemLookupQuery } from "../utils/problemLookup.js";
+
+function extractErrorDetails(evaluation) {
+  if (!evaluation || evaluation.verdict === "Accepted") return "";
+  if (evaluation.compile_output) return evaluation.compile_output;
+  if (evaluation.stderr) return evaluation.stderr;
+  const failedCase = (evaluation.results || []).find((r) => !r.passed);
+  if (!failedCase) return "";
+  if (failedCase.compile_output) return failedCase.compile_output;
+  if (failedCase.stderr) return failedCase.stderr;
+  if (failedCase.isHidden) return failedCase.message || "Failed on hidden test case";
+  return `Failed on test case ${failedCase.testCaseNumber}: expected '${failedCase.expectedOutput}', got '${failedCase.actualOutput}'`;
+}
 
 // @route POST /api/submissions/run
 // @desc  Quick transient code execution (no permanent DB save)
@@ -23,14 +36,11 @@ export const runAgainstInput = async (req, res, next) => {
     // If problemId or slug is specified, evaluate against visible sample test cases only
     if (problemId || slug) {
       const identifier = problemId || slug;
-      let query;
-      if (mongoose.Types.ObjectId.isValid(identifier)) {
-        query = { _id: identifier };
-      } else {
-        query = { slug: identifier.toLowerCase().trim() };
+      if (typeof identifier !== "string") {
+        return res.status(400).json({ message: "Invalid problem identifier" });
       }
 
-      const problem = await Problem.findOne(query);
+      const problem = await Problem.findOne(buildProblemLookupQuery(identifier));
       if (!problem) {
         return res.status(404).json({ message: "Problem not found" });
       }
@@ -43,10 +53,11 @@ export const runAgainstInput = async (req, res, next) => {
       const evaluation = await evaluateSubmission(code, language, visibleTestCases);
 
       if (evaluation.verdict === "Execution Provider Error") {
+        const detail = evaluation.providerError || "Execution provider failure";
         return res.status(502).json({
-          message: "Code execution provider (JDoodle) is unavailable or returned an error.",
+          message: `Code execution provider unavailable: ${detail}`,
           status: "Execution Provider Error",
-          error: evaluation.providerError || "Execution provider failure",
+          error: detail,
           evaluation,
         });
       }
@@ -58,14 +69,15 @@ export const runAgainstInput = async (req, res, next) => {
       });
     }
 
-    // Run against custom input string
-    const result = await runCode(code, language, input ?? "");
+    const safeInput = input === undefined || input === null ? "" : String(input);
+    const result = await runCode(code, language, safeInput);
 
     if (result.status === "Execution Provider Error") {
+      const detail = result.stderr || "Execution provider failure";
       return res.status(502).json({
-        message: "Code execution provider (JDoodle) is unavailable or returned an error.",
+        message: `Code execution provider unavailable: ${detail}`,
         status: "Execution Provider Error",
-        error: result.stderr || "Execution provider failure",
+        error: detail,
         result,
       });
     }
@@ -85,7 +97,7 @@ export const submitSolution = async (req, res, next) => {
     const paramProblemId = req.params.problemId;
     const identifier = paramProblemId || bodyProblemId || slug;
 
-    if (!identifier) {
+    if (!identifier || typeof identifier !== "string") {
       return res.status(400).json({ message: "Problem ID or slug is required for submission" });
     }
 
@@ -97,37 +109,28 @@ export const submitSolution = async (req, res, next) => {
       return res.status(400).json({ message: "Language is required" });
     }
 
-    let query;
-    if (mongoose.Types.ObjectId.isValid(identifier)) {
-      query = { _id: identifier };
-    } else {
-      query = { slug: identifier.toLowerCase().trim() };
-    }
-
-    const problem = await Problem.findOne(query);
+    const problem = await Problem.findOne(buildProblemLookupQuery(identifier));
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });
     }
 
-    // Run evaluation across ALL test cases (including hidden cases)
     const evaluation = await evaluateSubmission(code, language, problem.testCases);
 
-    // If the execution provider failed, return 502 Bad Gateway without saving a submission record
-    // or awarding XP/streak
     if (evaluation.verdict === "Execution Provider Error") {
+      const detail = evaluation.providerError || "Execution provider failure";
       return res.status(502).json({
-        message: "Code execution provider (JDoodle) is unavailable or returned an error.",
+        message: `Code execution provider unavailable: ${detail}`,
         status: "Execution Provider Error",
-        error: evaluation.providerError || "Execution provider failure",
+        error: detail,
         evaluation,
       });
     }
 
-    const runtimeMs = evaluation.totalTime
-      ? Math.round(parseFloat(evaluation.totalTime) * 1000)
-      : null;
+    const runtimeMs =
+      evaluation.totalTime !== undefined && evaluation.totalTime !== null
+        ? Math.round(parseFloat(evaluation.totalTime) * 1000)
+        : null;
 
-    // Save submission permanently in database
     const submission = await Submission.create({
       user: req.user._id,
       problem: problem._id,
@@ -137,13 +140,12 @@ export const submitSolution = async (req, res, next) => {
       passedTestCases: evaluation.passedTests,
       totalTestCases: evaluation.totalTests,
       runtimeMs,
+      errorDetails: extractErrorDetails(evaluation),
     });
 
     let firstTimeSolved = false;
     let xpAwarded = 0;
-
-    // Track solved problem and award XP only on first-time Accepted
-    let updatedUserStreak = undefined;
+    let updatedUserStreak;
 
     if (evaluation.verdict === "Accepted") {
       const priorAccepted = await Submission.findOne({
@@ -162,14 +164,12 @@ export const submitSolution = async (req, res, next) => {
           xpAwarded = xpMap[problem.difficulty] || 10;
           user.xp = (user.xp || 0) + xpAwarded;
 
-          // Add to solvedProblems array if not present
           if (!user.solvedProblems) user.solvedProblems = [];
           if (!user.solvedProblems.some((id) => id.toString() === problem._id.toString())) {
             user.solvedProblems.push(problem._id);
           }
         }
 
-        // Update streak on any Accepted submission
         recordAcceptedSolveStreak(user);
         await user.save();
         updatedUserStreak = user.streak;
@@ -188,16 +188,19 @@ export const submitSolution = async (req, res, next) => {
   }
 };
 
-// @route GET /api/submissions/me?problemId=...&slug=...
+// @route GET /api/submissions/me?problemId=...&slug=...&verdict=...&language=...
 // @desc  Get submission history for the authenticated user
 // @access Private (Protected)
 export const getMySubmissions = async (req, res, next) => {
   try {
     const filter = { user: req.user._id };
 
-    if (req.query.problemId) {
-      filter.problem = req.query.problemId;
-    } else if (req.query.slug) {
+    if (typeof req.query.problemId === "string" && req.query.problemId.trim()) {
+      if (!mongoose.Types.ObjectId.isValid(req.query.problemId.trim())) {
+        return res.status(400).json({ message: "Invalid problem ID filter" });
+      }
+      filter.problem = req.query.problemId.trim();
+    } else if (typeof req.query.slug === "string" && req.query.slug.trim()) {
       const problem = await Problem.findOne({ slug: req.query.slug.toLowerCase().trim() });
       if (problem) {
         filter.problem = problem._id;
@@ -206,8 +209,16 @@ export const getMySubmissions = async (req, res, next) => {
       }
     }
 
-    const page = parseInt(req.query.page, 10) || 1;
-    const limit = parseInt(req.query.limit, 10) || 50;
+    if (typeof req.query.verdict === "string" && req.query.verdict.trim()) {
+      filter.verdict = req.query.verdict.trim();
+    }
+
+    if (typeof req.query.language === "string" && req.query.language.trim()) {
+      filter.language = req.query.language.toLowerCase().trim();
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const skip = (page - 1) * limit;
 
     const submissions = await Submission.find(filter)
@@ -242,7 +253,6 @@ export const getSubmissionById = async (req, res, next) => {
       return res.status(404).json({ message: "Submission not found" });
     }
 
-    // Security check: Verify submission belongs to the requesting user
     if (submission.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Forbidden: You cannot access another user's submission" });
     }
@@ -254,30 +264,23 @@ export const getSubmissionById = async (req, res, next) => {
 };
 
 // @route GET /api/submissions/stats/me or /api/submissions/me/stats
-// @desc  Get user progress statistics (total submissions, problems solved by difficulty, xp, streak)
+// @desc  Get user progress statistics and curriculum difficulty totals
 // @access Private (Protected)
 export const getUserStats = async (req, res, next) => {
   try {
     const userId = req.user._id;
 
-    // Total submissions count
-    const totalSubmissions = await Submission.countDocuments({ user: userId });
-
-    // Accepted submissions count
-    const acceptedSubmissions = await Submission.countDocuments({
-      user: userId,
-      verdict: "Accepted",
-    });
-
-    // Distinct problems solved by the user
-    const solvedProblemIds = await Submission.distinct("problem", {
-      user: userId,
-      verdict: "Accepted",
-    });
+    const [totalSubmissions, acceptedSubmissions, solvedProblemIds, curriculumCounts, user] =
+      await Promise.all([
+        Submission.countDocuments({ user: userId }),
+        Submission.countDocuments({ user: userId, verdict: "Accepted" }),
+        Submission.distinct("problem", { user: userId, verdict: "Accepted" }),
+        Problem.aggregate([{ $group: { _id: "$difficulty", count: { $sum: 1 } } }]),
+        User.findById(userId).select("xp streak longestStreak lastSolvedDate"),
+      ]);
 
     const problemsSolved = solvedProblemIds.length;
 
-    // Difficulty breakdown across distinct solved problems
     let easySolved = 0;
     let mediumSolved = 0;
     let hardSolved = 0;
@@ -294,8 +297,14 @@ export const getUserStats = async (req, res, next) => {
       }
     }
 
-    // Fetch user profile for live XP and streak
-    const user = await User.findById(userId).select("xp streak lastSolvedDate");
+    const totals = { total: 0, Easy: 0, Medium: 0, Hard: 0 };
+    for (const entry of curriculumCounts) {
+      if (entry._id && entry._id in totals) {
+        totals[entry._id] = entry.count;
+      }
+      totals.total += entry.count;
+    }
+
     const liveStreak = user ? await syncAndGetEffectiveStreak(user) : 0;
 
     res.json({
@@ -307,6 +316,8 @@ export const getUserStats = async (req, res, next) => {
       hardSolved,
       xp: user?.xp || 0,
       streak: liveStreak,
+      longestStreak: user?.longestStreak || 0,
+      totals,
     });
   } catch (error) {
     next(error);

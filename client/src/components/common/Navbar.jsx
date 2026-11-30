@@ -1,12 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext.jsx";
 import BrainByteLogo from "./BrainByteLogo.jsx";
+import Avatar from "./Avatar.jsx";
 import {
   Flame,
   Zap,
   LogOut,
-  User,
   Menu,
   X,
   Code2,
@@ -27,20 +27,32 @@ export default function Navbar() {
     { name: "Progress", path: "/progress", icon: TrendingUp },
   ];
 
+  useEffect(() => {
+    if (!userDropdownOpen && !mobileMenuOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setUserDropdownOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [userDropdownOpen, mobileMenuOpen]);
+
   const handleLogout = () => {
+    setUserDropdownOpen(false);
+    setMobileMenuOpen(false);
     logout();
     navigate("/login");
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full backdrop-blur-xl bg-[#08090c]/80 border-b border-white/[0.08]">
+    <header className="sticky top-0 z-50 w-full backdrop-blur-xl bg-[#08090c]/85 border-b border-white/[0.08]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        {/* Left: Brand Logo */}
         <div className="flex items-center gap-8">
           <BrainByteLogo size="sm" showSubtitle={false} />
 
-          {/* Desktop Nav Links */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive =
@@ -64,39 +76,37 @@ export default function Navbar() {
           </nav>
         </div>
 
-        {/* Right: Auth / Stats / Profile */}
         <div className="hidden md:flex items-center gap-3">
           {isAuthenticated ? (
             <>
-              {/* Streak Badge */}
               <div
                 title="Daily Streak"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/20 text-orange-400 text-xs font-semibold select-none shadow-sm"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/20 text-orange-400 text-xs font-semibold select-none"
               >
-                <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500 animate-pulse" />
+                <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500" />
                 <span>{user?.streak || 0}</span>
-                <span className="text-[10px] text-orange-400/70 uppercase">days</span>
+                <span className="text-[10px] text-orange-400/80 uppercase">days</span>
               </div>
 
-              {/* XP Badge */}
               <div
                 title="Earned XP"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold select-none shadow-sm"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500/10 to-yellow-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold select-none"
               >
                 <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
                 <span>{user?.xp || 0}</span>
-                <span className="text-[10px] text-amber-400/70 uppercase">XP</span>
+                <span className="text-[10px] text-amber-400/80 uppercase">XP</span>
               </div>
 
-              {/* User Dropdown */}
               <div className="relative">
                 <button
-                  onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors border border-transparent hover:border-white/[0.08]"
+                  type="button"
+                  onClick={() => setUserDropdownOpen((open) => !open)}
+                  aria-expanded={userDropdownOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open account menu"
+                  className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-white/[0.06] transition-colors border border-transparent hover:border-white/[0.08] focus:outline-none focus:ring-1 focus:ring-red-500/40"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-slate-700 to-slate-900 border border-white/[0.15] flex items-center justify-center text-sm font-bold text-white shadow-inner">
-                    {user?.username?.charAt(0)?.toUpperCase() || "U"}
-                  </div>
+                  <Avatar user={user} size="sm" />
                   <span className="text-sm font-medium text-slate-200 max-w-[120px] truncate">
                     {user?.username}
                   </span>
@@ -108,7 +118,10 @@ export default function Navbar() {
                       className="fixed inset-0 z-40"
                       onClick={() => setUserDropdownOpen(false)}
                     />
-                    <div className="absolute right-0 mt-2 w-56 rounded-xl bg-[#12141a] border border-white/[0.1] shadow-2xl p-2 z-50 backdrop-blur-2xl">
+                    <div
+                      role="menu"
+                      className="absolute right-0 mt-2 w-56 rounded-xl bg-[#12141a] border border-white/[0.1] shadow-2xl p-2 z-50 backdrop-blur-2xl"
+                    >
                       <div className="px-3 py-2 border-b border-white/[0.06] mb-1">
                         <p className="text-xs text-slate-400">Signed in as</p>
                         <p className="text-sm font-semibold text-white truncate">{user?.email}</p>
@@ -116,6 +129,7 @@ export default function Navbar() {
 
                       <Link
                         to="/progress"
+                        role="menuitem"
                         onClick={() => setUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                       >
@@ -125,6 +139,7 @@ export default function Navbar() {
 
                       <Link
                         to="/submissions"
+                        role="menuitem"
                         onClick={() => setUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-white/[0.06] transition-colors"
                       >
@@ -135,6 +150,8 @@ export default function Navbar() {
                       <div className="my-1 border-t border-white/[0.06]" />
 
                       <button
+                        type="button"
+                        role="menuitem"
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors text-left"
                       >
@@ -164,16 +181,25 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile Hamburger Button */}
+        {/* Mobile Controls */}
         <div className="md:hidden flex items-center gap-2">
           {isAuthenticated && (
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold">
-              <Zap className="w-3 h-3 text-amber-400" />
-              <span>{user?.xp || 0}</span>
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-semibold">
+                <Flame className="w-3 h-3 text-orange-500 fill-orange-500" />
+                <span>{user?.streak || 0}</span>
+              </div>
+              <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-semibold">
+                <Zap className="w-3 h-3 text-amber-400 fill-amber-400" />
+                <span>{user?.xp || 0}</span>
+              </div>
             </div>
           )}
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            type="button"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
             className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -181,12 +207,13 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
         <div className="md:hidden px-4 pt-2 pb-6 bg-[#0d0e12]/95 backdrop-blur-2xl border-b border-white/[0.1] space-y-2">
           {navLinks.map((link) => {
             const Icon = link.icon;
-            const isActive = location.pathname === link.path;
+            const isActive =
+              location.pathname === link.path ||
+              (link.path === "/problems" && location.pathname.startsWith("/problems/"));
             return (
               <Link
                 key={link.name}
@@ -207,14 +234,16 @@ export default function Navbar() {
           <div className="pt-2 border-t border-white/[0.08] space-y-2">
             {isAuthenticated ? (
               <>
-                <div className="px-4 py-2 text-xs text-slate-400">
-                  Signed in as <span className="font-semibold text-white">{user?.username}</span>
+                <div className="flex items-center gap-3 px-4 py-2">
+                  <Avatar user={user} size="sm" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white truncate">{user?.username}</p>
+                    <p className="text-xs text-slate-400 truncate">{user?.email}</p>
+                  </div>
                 </div>
                 <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    handleLogout();
-                  }}
+                  type="button"
+                  onClick={handleLogout}
                   className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm text-red-400 bg-red-500/10 hover:bg-red-500/20"
                 >
                   <LogOut className="w-4 h-4" />
@@ -245,4 +274,3 @@ export default function Navbar() {
     </header>
   );
 }
-

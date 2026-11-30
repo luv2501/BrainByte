@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import app from "../app.js";
 import User from "../models/User.js";
 import Problem from "../models/Problem.js";
+import { getJwtSecret } from "../utils/jwt.js";
 
 let server;
 let baseUrl = "";
@@ -115,7 +116,7 @@ async function runTests() {
   }
 
   if (dbConnected) {
-    const secret = process.env.JWT_SECRET || "brainbyte_super_secret_jwt_dev_key_2024";
+    const secret = getJwtSecret();
 
     const testUser = await User.create({
       username: `ai_context_user_${Date.now()}`,

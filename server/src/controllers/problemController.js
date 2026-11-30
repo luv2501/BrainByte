@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Problem from "../models/Problem.js";
 import User from "../models/User.js";
+import { buildProblemLookupQuery, escapeRegex } from "../utils/problemLookup.js";
 
 // Helper function to generate URL-safe slugs
 export const slugify = (text) => {
@@ -8,9 +9,9 @@ export const slugify = (text) => {
     .toString()
     .toLowerCase()
     .trim()
-    .replace(/[^a-z0-9\s-]/g, "") // Remove special characters
-    .replace(/[\s_]+/g, "-") // Replace spaces and underscores with hyphen
-    .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 };
 
 // @route POST /api/problems
@@ -31,7 +32,13 @@ export const createProblem = async (req, res, next) => {
       hints = [],
     } = req.body;
 
-    if (!title || !description || !difficulty) {
+    if (
+      typeof title !== "string" ||
+      typeof description !== "string" ||
+      typeof difficulty !== "string" ||
+      !title.trim() ||
+      !description.trim()
+    ) {
       return res.status(400).json({
         message: "Title, description, and difficulty are required",
       });
@@ -50,14 +57,16 @@ export const createProblem = async (req, res, next) => {
       });
     }
 
-    const finalSlug = customSlug ? slugify(customSlug) : slugify(title);
+    const finalSlug =
+      typeof customSlug === "string" && customSlug.trim()
+        ? slugify(customSlug)
+        : slugify(title);
     if (!finalSlug) {
       return res.status(400).json({
         message: "Unable to generate a valid slug from the title",
       });
     }
 
-    // Check if slug already exists
     const existingProblem = await Problem.findOne({ slug: finalSlug });
     if (existingProblem) {
       return res.status(400).json({
@@ -65,9 +74,8 @@ export const createProblem = async (req, res, next) => {
       });
     }
 
-    // Normalize constraints if passed as a single string
     const normalizedConstraints = Array.isArray(constraints)
-      ? constraints
+      ? constraints.map((c) => String(c).trim()).filter(Boolean)
       : typeof constraints === "string" && constraints.trim()
       ? [constraints.trim()]
       : [];
@@ -77,7 +85,7 @@ export const createProblem = async (req, res, next) => {
       slug: finalSlug,
       description: description.trim(),
       difficulty,
-      tags: Array.isArray(tags) ? tags.map((t) => t.trim()).filter(Boolean) : [],
+      tags: Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [],
       constraints: normalizedConstraints,
       examples: Array.isArray(examples) ? examples : [],
       starterCode: {
@@ -89,7 +97,7 @@ export const createProblem = async (req, res, next) => {
         typescript: starterCode.typescript || "",
       },
       testCases,
-      hints: Array.isArray(hints) ? hints.map((h) => h.trim()).filter(Boolean) : [],
+      hints: Array.isArray(hints) ? hints.map((h) => String(h).trim()).filter(Boolean) : [],
       createdBy: req.user?._id || null,
     });
 
@@ -100,43 +108,54 @@ export const createProblem = async (req, res, next) => {
 };
 
 // @route GET /api/problems?difficulty=Easy&tag=Array&search=two+sum&page=1&limit=20
-// @desc  Get all problems with optional filters and pagination (excluding hidden test cases)
+// @desc  Get all problems with optional filters, pagination, and global difficulty counts
 // @access Public
 export const getProblems = async (req, res, next) => {
   try {
     const { difficulty, tag, search, page = 1, limit = 20 } = req.query;
     const filter = {};
 
-    if (difficulty) {
-      filter.difficulty = difficulty;
+    if (typeof difficulty === "string" && difficulty.trim()) {
+      filter.difficulty = difficulty.trim();
     }
 
-    if (tag) {
-      filter.tags = tag;
+    if (typeof tag === "string" && tag.trim()) {
+      filter.tags = tag.trim();
     }
 
-    if (search) {
-      filter.title = { $regex: search, $options: "i" };
+    if (typeof search === "string" && search.trim()) {
+      const safeRegex = new RegExp(escapeRegex(search.trim()), "i");
+      filter.$or = [{ title: safeRegex }, { tags: safeRegex }];
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
     const skip = (pageNum - 1) * limitNum;
 
-    const [problems, total] = await Promise.all([
+    const [problems, total, difficultyCounts] = await Promise.all([
       Problem.find(filter)
         .select("title slug difficulty tags createdAt")
         .sort({ createdAt: 1 })
         .skip(skip)
         .limit(limitNum),
       Problem.countDocuments(filter),
+      Problem.aggregate([{ $group: { _id: "$difficulty", count: { $sum: 1 } } }]),
     ]);
+
+    const stats = { total: 0, Easy: 0, Medium: 0, Hard: 0 };
+    for (const entry of difficultyCounts) {
+      if (entry._id && entry._id in stats) {
+        stats[entry._id] = entry.count;
+      }
+      stats.total += entry.count;
+    }
 
     res.json({
       problems,
       total,
-      totalPages: Math.ceil(total / limitNum),
+      totalPages: Math.max(1, Math.ceil(total / limitNum)),
       page: pageNum,
+      stats,
     });
   } catch (error) {
     next(error);
@@ -149,13 +168,7 @@ export const getProblems = async (req, res, next) => {
 export const getProblemByIdOrSlug = async (req, res, next) => {
   try {
     const { identifier } = req.params;
-
-    let query;
-    if (mongoose.Types.ObjectId.isValid(identifier)) {
-      query = { _id: identifier };
-    } else {
-      query = { slug: identifier.toLowerCase().trim() };
-    }
+    const query = buildProblemLookupQuery(identifier);
 
     const problem = await Problem.findOne(query);
     if (!problem) {
@@ -163,11 +176,7 @@ export const getProblemByIdOrSlug = async (req, res, next) => {
     }
 
     const problemObj = problem.toObject();
-
-    // Filter out hidden test cases so users cannot see grading-only inputs/outputs
-    const visibleTestCases = (problemObj.testCases || []).filter(
-      (tc) => !tc.isHidden
-    );
+    const visibleTestCases = (problemObj.testCases || []).filter((tc) => !tc.isHidden);
 
     res.json({
       ...problemObj,
@@ -182,22 +191,22 @@ export const getProblemByIdOrSlug = async (req, res, next) => {
 export const getProblemBySlug = getProblemByIdOrSlug;
 
 // @route PUT /api/problems/:id or /api/problems/:identifier
-// @desc  Update an existing problem
+// @desc  Update an existing problem (creator only)
 // @access Private (Protected)
 export const updateProblem = async (req, res, next) => {
   try {
     const id = req.params.identifier || req.params.id;
-
-    let query;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      query = { _id: id };
-    } else {
-      query = { slug: id.toLowerCase().trim() };
-    }
+    const query = buildProblemLookupQuery(id);
 
     const problem = await Problem.findOne(query);
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });
+    }
+
+    if (!problem.createdBy || problem.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Forbidden: You are not authorized to modify this problem",
+      });
     }
 
     const {
@@ -213,8 +222,20 @@ export const updateProblem = async (req, res, next) => {
       hints,
     } = req.body;
 
-    if (title !== undefined) problem.title = title.trim();
-    if (description !== undefined) problem.description = description.trim();
+    if (title !== undefined) {
+      if (typeof title !== "string" || !title.trim()) {
+        return res.status(400).json({ message: "Title must be a non-empty string" });
+      }
+      problem.title = title.trim();
+    }
+
+    if (description !== undefined) {
+      if (typeof description !== "string" || !description.trim()) {
+        return res.status(400).json({ message: "Description must be a non-empty string" });
+      }
+      problem.description = description.trim();
+    }
+
     if (difficulty !== undefined) {
       const validDifficulties = ["Easy", "Medium", "Hard"];
       if (!validDifficulties.includes(difficulty)) {
@@ -225,7 +246,7 @@ export const updateProblem = async (req, res, next) => {
       problem.difficulty = difficulty;
     }
 
-    if (customSlug) {
+    if (typeof customSlug === "string" && customSlug.trim()) {
       const newSlug = slugify(customSlug);
       if (newSlug !== problem.slug) {
         const existing = await Problem.findOne({ slug: newSlug, _id: { $ne: problem._id } });
@@ -239,12 +260,12 @@ export const updateProblem = async (req, res, next) => {
     }
 
     if (tags !== undefined) {
-      problem.tags = Array.isArray(tags) ? tags.map((t) => t.trim()).filter(Boolean) : [];
+      problem.tags = Array.isArray(tags) ? tags.map((t) => String(t).trim()).filter(Boolean) : [];
     }
 
     if (constraints !== undefined) {
       problem.constraints = Array.isArray(constraints)
-        ? constraints
+        ? constraints.map((c) => String(c).trim()).filter(Boolean)
         : typeof constraints === "string" && constraints.trim()
         ? [constraints.trim()]
         : [];
@@ -254,7 +275,7 @@ export const updateProblem = async (req, res, next) => {
       problem.examples = Array.isArray(examples) ? examples : [];
     }
 
-    if (starterCode !== undefined) {
+    if (starterCode !== undefined && typeof starterCode === "object") {
       problem.starterCode = {
         javascript: starterCode.javascript ?? problem.starterCode?.javascript ?? "",
         python: starterCode.python ?? problem.starterCode?.python ?? "",
@@ -275,7 +296,7 @@ export const updateProblem = async (req, res, next) => {
     }
 
     if (hints !== undefined) {
-      problem.hints = Array.isArray(hints) ? hints.map((h) => h.trim()).filter(Boolean) : [];
+      problem.hints = Array.isArray(hints) ? hints.map((h) => String(h).trim()).filter(Boolean) : [];
     }
 
     await problem.save();
@@ -286,23 +307,25 @@ export const updateProblem = async (req, res, next) => {
 };
 
 // @route DELETE /api/problems/:id or /api/problems/:identifier
-// @desc  Delete a problem
+// @desc  Delete a problem (creator only)
 // @access Private (Protected)
 export const deleteProblem = async (req, res, next) => {
   try {
     const id = req.params.identifier || req.params.id;
+    const query = buildProblemLookupQuery(id);
 
-    let query;
-    if (mongoose.Types.ObjectId.isValid(id)) {
-      query = { _id: id };
-    } else {
-      query = { slug: id.toLowerCase().trim() };
-    }
-
-    const problem = await Problem.findOneAndDelete(query);
+    const problem = await Problem.findOne(query);
     if (!problem) {
       return res.status(404).json({ message: "Problem not found" });
     }
+
+    if (!problem.createdBy || problem.createdBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Forbidden: You are not authorized to delete this problem",
+      });
+    }
+
+    await Problem.deleteOne({ _id: problem._id });
 
     res.json({
       message: "Problem deleted successfully",
@@ -314,23 +337,30 @@ export const deleteProblem = async (req, res, next) => {
   }
 };
 
-
 // @route POST /api/problems/:id/save (toggle save/unsave)
 // @desc  Bookmark or unbookmark a problem for current user
 // @access Private (Protected)
 export const toggleSaveProblem = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id);
     const problemId = req.params.id;
+    if (!mongoose.Types.ObjectId.isValid(problemId)) {
+      return res.status(400).json({ message: "Invalid problem ID" });
+    }
 
-    const alreadySaved = user.savedProblems.some(
-      (id) => id.toString() === problemId
-    );
+    const exists = await Problem.exists({ _id: problemId });
+    if (!exists) {
+      return res.status(404).json({ message: "Problem not found" });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    const alreadySaved = user.savedProblems.some((id) => id.toString() === problemId);
 
     if (alreadySaved) {
-      user.savedProblems = user.savedProblems.filter(
-        (id) => id.toString() !== problemId
-      );
+      user.savedProblems = user.savedProblems.filter((id) => id.toString() !== problemId);
     } else {
       user.savedProblems.push(problemId);
     }
@@ -351,7 +381,7 @@ export const getSavedProblems = async (req, res, next) => {
       "savedProblems",
       "title slug difficulty tags"
     );
-    res.json(user.savedProblems);
+    res.json(user?.savedProblems || []);
   } catch (error) {
     next(error);
   }
