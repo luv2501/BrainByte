@@ -1,44 +1,112 @@
-# BrainByte — Built Different
+<div align="center">
 
-> **Code. Create. Conquer.**  
-> A full-stack algorithmic coding practice platform featuring a Monaco IDE workspace, multi-language sandbox execution via JDoodle, a Gemini-powered contextual AI tutor, gamified XP & calendar-day streak tracking, and email/OAuth authentication.
+# BrainByte
 
----
+**Built Different — Code. Create. Conquer.**
 
-## Problem Statement
+A full-stack algorithmic coding practice platform built with React, Monaco Editor, Node.js, Express, MongoDB Atlas, sandboxed JDoodle multi-language code execution, and a Gemini-powered contextual AI tutor.
 
-Developers preparing for coding interviews often juggle disconnected tools: a problem bank in one tab, a local compiler for C++/Python/Java setup, and generic AI chat windows that either spoil the entire solution or lack problem constraints and test-case context. **BrainByte** unifies problem discovery, multi-language cloud execution, progress analytics, and non-spoiler AI mentoring into one streamlined workspace.
+[**Live Demo**](https://brain-byte-gamma.vercel.app) · [**Backend Health**](https://brainbyte-pah1.onrender.com/api/health) · [**Architecture Guide**](PROJECT_GUIDE.md) · [**Improvements Log**](IMPROVEMENTS.md)
 
----
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-Express_4-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=flat-square&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Monaco Editor](https://img.shields.io/badge/IDE-Monaco_Editor-007ACC?style=flat-square&logo=visualstudiocode&logoColor=white)](https://microsoft.github.io/monaco-editor/)
+[![Vercel](https://img.shields.io/badge/Frontend-Vercel-000000?style=flat-square&logo=vercel&logoColor=white)](https://brain-byte-gamma.vercel.app)
+[![Render](https://img.shields.io/badge/Backend-Render-46E3B7?style=flat-square&logo=render&logoColor=black)](https://brainbyte-pah1.onrender.com/api/health)
 
-## Project Overview
-
-BrainByte provides a curated curriculum of **53 Data Structures & Algorithms challenges** (`18 Easy`, `26 Medium`, `9 Hard`) across **8 core categories** (Arrays & Hashing, Two Pointers & Sliding Window, Stack & Queue, Linked Lists, Binary Search, Trees & Graphs, Dynamic Programming, and Math & Bit Manipulation). Users can write and execute solutions in **6 languages** (`JavaScript`, `TypeScript`, `Python 3`, `C++`, `C`, and `Java`), receive instant test-case verdicts, track XP and daily streaks, review historical submissions, and get targeted AI hints, complexity explanations, and debugging guidance.
-
----
-
-## Key Features
-
-- **Authentication & Account Linking**: Email/password signup & login (`bcryptjs` + JWT), Google OAuth 2.0 (server-verified via Google UserInfo API), and GitHub OAuth 2.0 (CSRF state cookie + URL-fragment JWT delivery).
-- **Curated Problem Catalog**: Search by title or topic tag, filter by difficulty (`Easy`, `Medium`, `Hard`), tag pills, status (`All`, `Solved`, `Unsolved`, `Saved`), and toggle problem bookmarks.
-- **Interactive Coding Workspace**:
-  - Embedded **Monaco Editor** (`@monaco-editor/react`) with custom Obsidian & Crimson theme, font-size controls, copy/reset actions, and automatic `localStorage` draft persistence per problem and language.
-  - Resizable horizontal/vertical split panes on desktop and a responsive `Problem & Hints` / `Code & Console` switcher on mobile & tablet.
-  - Multi-tab **Workspace Console** supporting visible sample test cases, detailed pass/fail result inspection (while keeping hidden grading test cases masked), and custom `stdin` testing.
-- **Multi-Language Sandbox Execution**: Runs user code securely in isolated **JDoodle** sandboxes across JavaScript, TypeScript, Python 3, C++, C, and Java, classifying `Accepted`, `Wrong Answer`, `Compilation Error`, `Runtime Error`, `Time Limit Exceeded`, and `Execution Provider Error`.
-- **Contextual AI Assistant**: Uses Google **Gemini** (with OpenAI-compatible & deterministic fallback support) to generate progressive non-spoiler **Hints**, Big-O **Code Explanations**, and targeted **Bug Analysis** using problem metadata and sample cases (strictly excluding hidden test cases).
-- **Gamification & Analytics**: Awards first-solve XP (`+10 Easy`, `+20 Medium`, `+30 Hard`), tracks calendar-day coding streaks (`Asia/Kolkata` configurable via `APP_TIMEZONE`) alongside longest streak, and visualizes curriculum mastery on the Progress dashboard.
+</div>
 
 ---
 
-## Technology Stack
+## Table of Contents
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 18, Vite 5, React Router v6, Tailwind CSS 3, Axios, Monaco Editor (`@monaco-editor/react`), `@react-oauth/google`, `lucide-react`, `canvas-confetti` |
-| **Backend** | Node.js, Express 4, Mongoose 8, MongoDB Atlas, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `cors` |
-| **External Services** | JDoodle Compiler API (sandboxed execution), Google Gemini REST API (AI tutor), Google & GitHub OAuth 2.0 |
-| **Testing & QA** | Node `assert` unit/integration/security suites, Chrome/Playwright headless E2E & responsive layout checks |
+- [Overview](#overview)
+- [Live Deployment](#live-deployment)
+- [Implemented Features](#implemented-features)
+- [Screenshots](#screenshots)
+- [System Architecture](#system-architecture)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Local Development Setup](#local-development-setup)
+- [Environment Variables](#environment-variables)
+- [API Endpoints](#api-endpoints)
+- [Deployment Architecture](#deployment-architecture)
+- [Free-Tier Operational Limitations](#free-tier-operational-limitations)
+- [Author](#author)
+
+---
+
+## Overview
+
+Developers practicing Data Structures and Algorithms typically switch between disconnected tools: a static problem list, local compiler setups for different languages, and generic AI chat windows that lack problem constraints or reveal full spoilers.
+
+**BrainByte** unifies problem discovery, an embedded Monaco IDE, isolated multi-language cloud execution, persistent submission analytics, XP/streak gamification, and a non-spoiler contextual AI assistant inside one responsive dark-themed web application.
+
+### Curriculum Scope
+
+- **53 Curated Challenges**: `18 Easy`, `26 Medium`, and `9 Hard` problems stored idempotently via `npm run seed`.
+- **8 Algorithmic Modules**: Arrays & Hashing, Two Pointers & Sliding Window, Stack & Queue, Linked Lists, Binary Search, Trees & Graphs, Dynamic Programming, and Math & Bit Manipulation.
+- **6 Supported Execution Languages**: JavaScript (Node.js), TypeScript, Python 3, C++ (C++17 / GCC), C (GCC), and Java.
+
+---
+
+## Live Deployment
+
+| Component | Platform | Live URL |
+|---|---|---|
+| **Web Application** | Vercel (Vite React SPA) | [brain-byte-gamma.vercel.app](https://brain-byte-gamma.vercel.app) |
+| **REST API Server** | Render (Node.js / Express) | [brainbyte-pah1.onrender.com](https://brainbyte-pah1.onrender.com/api/health) |
+| **Database** | MongoDB Atlas | Managed cloud cluster (`problems`, `users`, `submissions`) |
+| **Source Repository** | GitHub | [github.com/luv2501/BrainByte](https://github.com/luv2501/BrainByte) |
+
+---
+
+## Implemented Features
+
+- **Authentication & Multi-Provider OAuth**:
+  - Email/password registration and login with `bcryptjs` password hashing and signed 7-day JWTs.
+  - Google OAuth 2.0 verified server-side against Google's UserInfo API.
+  - GitHub OAuth 2.0 protected by an `httpOnly`, `sameSite: "lax"` CSRF `state` cookie, verified email account linking, URL-fragment (`#token=...`) handoff, and immediate browser-history scrubbing via `history.replaceState`.
+- **Problem Catalog Dashboard (`/problems`)**:
+  - Live search across titles and topic tags (regex-escaped on the backend to avoid ReDoS and syntax errors), difficulty filters, status filters (`All`, `Solved`, `Unsolved`, `Saved`), tag filters, and persistent problem bookmarks.
+  - Dynamic curriculum difficulty totals fetched from MongoDB aggregations.
+- **Coding Workspace (`/problems/:slug`)**:
+  - Lazy-loaded `@monaco-editor/react` IDE keeping the initial client bundle lean, paired with resizable horizontal/vertical split panes on desktop and a `Problem & Hints` / `Code & Console` tab switcher on mobile and tablet.
+  - Automatic `localStorage` code draft persistence keyed by problem slug and language, editor font-size adjustments, copy/reset actions, starter code across all 6 languages, visible sample test tabs, and custom `stdin` testing.
+- **Sandboxed Execution & Grading Engine**:
+  - **Transient `Run` (`POST /api/submissions/run`)**: Executes against visible sample cases or custom `stdin` without writing `Submission` records.
+  - **Persistent `Submit` (`POST /api/submissions/submit`)**: Evaluates all visible and hidden test cases in isolated JDoodle containers, masks hidden case inputs and expected outputs, records diagnostic `errorDetails` (`Compilation Error`, `Runtime Error`, `Wrong Answer`, `Time Limit Exceeded`), and awards difficulty-weighted XP (`+10 Easy`, `+20 Medium`, `+30 Hard`) on first solve.
+  - Provider failures or quota limits (`HTTP 429`) return `502 Bad Gateway` cleanly as `Execution Provider Error` without saving false failures or penalizing user stats.
+- **Contextual AI Tutor (`Hint` · `Explain` · `Debug`)**:
+  - Calls Google Gemini REST API using the `x-goog-api-key` header (with OpenAI-compatible and deterministic offline fallback support) using problem metadata, sample cases, user code, and failing test diagnostics while explicitly excluding hidden test cases.
+  - Renders structured Markdown explanations safely in React without `dangerouslySetInnerHTML`.
+- **Progress Analytics & Calendar-Day Streak Tracking (`/submissions`, `/progress`)**:
+  - Submission history view with verdict and language filters, runtime inspection, and source-code inspection modal.
+  - Calendar-day streak engine powered by `Intl.DateTimeFormat` (`APP_TIMEZONE`, default `Asia/Kolkata`) updating current and longest streaks cleanly across consecutive calendar days, paired with difficulty completion bars and acceptance rate metrics.
+- **Security Hardening**:
+  - Security response headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, disabled `X-Powered-By`), strict CORS origin validation, `256kb` JSON payload limit, creator-only `PUT`/`DELETE` problem authorization, NoSQL object-injection input guards, and IP-based rate limiters behind `TRUST_PROXY`.
+
+---
+
+## Screenshots
+
+### Desktop Experience
+
+| | |
+|:---:|:---:|
+| ![Authentication screen showing Email/Password, Google OAuth, and GitHub OAuth](docs/screenshots/login-desktop.png)<br/>**Authentication & OAuth Login**<br/><sub>Email/password sign-in, password recovery guidance modal, Google OAuth, and GitHub OAuth</sub> | ![Problem catalog dashboard showing 53 curated DSA problems and filters](docs/screenshots/problems-desktop.png)<br/>**Problem Catalog & Curriculum Dashboard**<br/><sub>Curated 53-problem dashboard with search, difficulty/status/tag filters, solved badges, and bookmarks</sub> |
+| ![Coding workspace showing Accepted verdict, confetti, and test-case breakdown](docs/screenshots/workspace-desktop.png)<br/>**Coding Workspace & Accepted Execution**<br/><sub>Split-pane Monaco workspace displaying an Accepted `5/5` submission, `+10 XP`, and masked hidden cases</sub> | ![Contextual AI assistant drawer offering non-spoiler hints](docs/screenshots/workspace-ai-desktop.png)<br/>**Contextual AI Coding Assistant**<br/><sub>Embedded AI tutor drawer providing Hint, Explain, and Debug modes with Markdown formatting</sub> |
+| ![Submission history page with verdict and language filters](docs/screenshots/submissions-desktop.png)<br/>**Submission Results & History**<br/><sub>Filterable submission log showing verdicts, passed test counts, runtime, and code inspection</sub> | ![Progress tracking dashboard showing XP, streak, and difficulty bars](docs/screenshots/progress-desktop.png)<br/>**Progress & Streak Analytics**<br/><sub>Gamified XP, current and best calendar-day streaks, completion gauge, and difficulty breakdown</sub> |
+
+### Mobile Responsive Views (`390px`)
+
+| | |
+|:---:|:---:|
+| ![Mobile problem catalog cards at 390px width](docs/screenshots/problems-mobile.png)<br/>**Problem Catalog (Mobile Cards)**<br/><sub>Stacked mobile problem cards with quick navbar streak/XP indicators</sub> | ![Mobile progress analytics layout at 390px width](docs/screenshots/progress-mobile.png)<br/>**Progress Dashboard (Mobile Layout)**<br/><sub>Responsive streak summary, completion ring, and difficulty bars</sub> |
+| ![Mobile coding workspace Problem & Hints tab](docs/screenshots/workspace-mobile-problem.png)<br/>**Mobile Workspace — Problem & Hints**<br/><sub>Dedicated mobile tab view for problem statement, examples, and hints</sub> | ![Mobile coding workspace Code & Console tab](docs/screenshots/workspace-mobile-code.png)<br/>**Mobile Workspace — Code & Console**<br/><sub>Responsive mobile Monaco IDE editor with test-case and output console</sub> |
 
 ---
 
@@ -46,218 +114,217 @@ BrainByte provides a curated curriculum of **53 Data Structures & Algorithms cha
 
 ```mermaid
 flowchart LR
-    U["Browser (React + Vite + Monaco)"] -->|REST + Bearer JWT| API["Express API Server"]
-    U -->|OAuth Redirect / Token| OAUTH["Google & GitHub OAuth"]
-    OAUTH -->|Verified Profile| API
-    API -->|Mongoose ODM| DB[("MongoDB Atlas")]
-    API -->|POST /v1/execute| JD["JDoodle Sandbox API"]
-    API -->|x-goog-api-key Header| AI["Google Gemini API"]
+    User["Browser (React 18 + Vite + Monaco Editor)"]
+    OAuth["Google & GitHub OAuth 2.0"]
+    API["Express 4 API Server (Render)"]
+    DB[("MongoDB Atlas")]
+    JD["JDoodle Compiler API"]
+    AI["Google Gemini REST API"]
+
+    User -->|"HTTPS REST + Bearer JWT"| API
+    User <-->|"OAuth Flow / UserInfo & Callback"| OAuth
+    OAuth -->|"Verified Profile / CSRF State"| API
+    API -->|"Mongoose ODM (Users, Problems, Submissions)"| DB
+    API -->|"POST /v1/execute (6 Languages)"| JD
+    API -->|"POST generateContent (x-goog-api-key)"| AI
 ```
 
----
+### Request Flow Overview
 
-## Application Workflow
-
-1. **Authenticate**: User signs in via email/password, Google OAuth, or GitHub OAuth; the backend issues a signed 7-day JWT.
-2. **Select Challenge**: On `/problems`, user filters by difficulty, tag, search term, or bookmark/solved status and opens `/problems/:slug`.
-3. **Code & Test (`Run`)**: User writes code in Monaco (saved automatically as local drafts) and clicks **Run** to execute against visible sample test cases (`POST /api/submissions/run` — no database writes) or custom `stdin`.
-4. **Grade & Track (`Submit`)**: Clicking **Submit** evaluates all visible and hidden test cases (`POST /api/submissions/submit`), persists the `Submission` document with `errorDetails` if failed, and on first-time `Accepted` awards XP, marks the problem solved, and updates the user's calendar-day streak.
-5. **Learn with AI**: The AI Assistant drawer requests hints, code explanations, or debugging feedback (`/api/ai/*`) without ever exposing hidden test cases.
+1. **Client Requests**: Axios (`client/src/api/client.js`) attaches the stored Bearer JWT, targets `VITE_API_URL`, and dispatches a `brainbyte:unauthorized` event on `401` responses to synchronize auth state cleanly.
+2. **Express Security Pipeline**: Incoming API traffic passes through HTTP security headers, normalized origin CORS checks, `256kb` JSON parsing limits, route-specific fixed-window rate limiters (`/api/auth`, `/api/submissions`, `/api/ai`), and JWT protection (`protect`).
+3. **Execution & AI Isolation**: Problem lookups (`GET /api/problems/:identifier`), submission grading (`/api/submissions/submit`), and AI context construction (`/api/ai/*`) strip or mask `isHidden: true` test cases at the server boundary before responding or contacting external providers.
 
 ---
 
-## Folder Structure
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 18, Vite 5, React Router v6, Tailwind CSS 3, Axios, `@monaco-editor/react`, `@react-oauth/google`, `lucide-react`, `canvas-confetti` |
+| **Backend** | Node.js, Express 4, Mongoose 8, MongoDB Atlas, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `cors` |
+| **External Integrations** | JDoodle Compiler API (sandboxed execution), Google Gemini REST API (with deterministic fallback), Google & GitHub OAuth 2.0 |
+| **Testing & Quality** | Node built-in `assert` suites (`streak`, `auth`, `problem`, `seed`, `execution`, `submission`, `ai`, `securityRegression`) + Vite production build verification |
+
+---
+
+## Project Structure
 
 ```text
-brainbyte/
-├── render.yaml                           # Render backend deployment blueprint
-├── IMPROVEMENTS.md                       # Refactoring, bug fix, and hardening log
-├── PROJECT_GUIDE.md                      # Interview & architecture study guide
+BrainByte/
+├── render.yaml                           # Render Web Service deployment blueprint
+├── IMPROVEMENTS.md                       # Refactoring, security, and UI changelog
+├── PROJECT_GUIDE.md                      # Technical architecture and interview guide
 ├── docs/
-│   └── screenshots/                      # Real desktop & mobile application screenshots
+│   └── screenshots/                      # Application desktop & mobile screenshots
 ├── client/
-│   ├── .env.example                      # Frontend environment variable template
+│   ├── .env.example                      # Frontend environment template
 │   ├── vercel.json                       # Vercel SPA rewrite configuration
+│   ├── vite.config.js                    # Vite build & local /api proxy settings
 │   ├── public/
-│   │   ├── _redirects                    # Netlify SPA rewrite configuration
-│   │   └── assets/                       # Logo SVG & login workspace hero image
+│   │   ├── _redirects                    # Netlify SPA fallback configuration
+│   │   └── assets/                       # brainbyte-logo.svg & hero-reference.jpg
 │   └── src/
-│       ├── api/                          # Axios client & modular API callers
+│       ├── api/                          # Axios client & domain API modules
 │       ├── components/
 │       │   ├── common/                   # Avatar, Badge, BrainByteLogo, Footer, MarkdownText, Navbar, ProtectedRoute
 │       │   └── editor/                   # AIAssistantDrawer, WorkspaceConsole, WorkspaceEditor
-│       ├── context/                      # AuthContext (session state & 401 sync)
+│       ├── context/                      # AuthContext (session state, OAuth & 401 sync)
 │       └── pages/                        # Login, Signup, GitHubSuccess, Problems, Workspace, Submissions, Progress
 └── server/
-    ├── .env.example                      # Backend environment variable template
+    ├── .env.example                      # Backend environment template
     └── src/
-        ├── app.js                        # Express app, CORS, security headers, rate limiters, routes
-        ├── server.js                     # Startup validation, DB connection & HTTP listener
-        ├── config/db.js                  # Mongoose connection handler
-        ├── controllers/                  # Auth, OAuth, Problem, Submission, and AI controllers
-        ├── data/categories/              # 53 curated problems across 8 DSA modules
-        ├── middleware/                   # Auth guard, security headers/rate limiting, error handler
-        ├── models/                       # User, Problem, and Submission Mongoose schemas
-        ├── routes/                       # Express routers for auth, problems, submissions, ai
-        ├── scripts/seedProblems.js       # Idempotent database seeder
+        ├── app.js                        # Express app, security headers, CORS, rate limiters, routes
+        ├── server.js                     # Production secret check, DB connection & HTTP server
+        ├── config/db.js                  # Mongoose connection setup
+        ├── controllers/                  # Auth, Google OAuth, GitHub OAuth, Problem, Submission & AI logic
+        ├── data/
+        │   ├── problemsData.js           # Aggregated 53-problem dataset
+        │   └── categories/               # 8 DSA problem category modules
+        ├── middleware/                   # authMiddleware.js, errorHandler.js, security.js
+        ├── models/                       # User.js, Problem.js, Submission.js
+        ├── routes/                       # authRoutes, problemRoutes, submissionRoutes, aiRoutes
+        ├── scripts/seedProblems.js       # Idempotent MongoDB problem seeder
         ├── services/                     # jdoodleService.js & aiService.js
-        ├── tests/                        # Unit, integration, security regression & category suites
+        ├── tests/                        # Backend integration, unit, security & category suites
         └── utils/                        # jwt.js, problemLookup.js, streak.js
 ```
 
 ---
 
-## Installation & Setup
+## Local Development Setup
 
 ### Prerequisites
-- **Node.js** >= 18
-- **MongoDB** (local instance or MongoDB Atlas cluster)
-- **JDoodle API** credentials (`JDOODLE_CLIENT_ID`, `JDOODLE_CLIENT_SECRET`) for code execution
-- Optional: **Gemini API Key** (`GEMINI_API_KEY` — falls back to deterministic local hints if omitted), **Google OAuth Client ID**, and **GitHub OAuth App** credentials
 
-### 1. Backend Setup
+- **Node.js** `>= 18`
+- **MongoDB** (local daemon or MongoDB Atlas cluster)
+- **JDoodle API Credentials** (`JDOODLE_CLIENT_ID`, `JDOODLE_CLIENT_SECRET`) for code execution
+- *Optional*: `GEMINI_API_KEY` (uses deterministic offline hints/explanations when omitted), `VITE_GOOGLE_CLIENT_ID`, and GitHub OAuth App credentials
+
+### 1. Clone & Configure Backend
 
 ```bash
-cd server
+git clone https://github.com/luv2501/BrainByte.git
+cd BrainByte/server
 npm install
 cp .env.example .env
-# Populate MONGO_URI, JWT_SECRET, JDOODLE_CLIENT_ID, JDOODLE_CLIENT_SECRET, GEMINI_API_KEY, etc.
-npm run seed        # Seeds all 53 curated problems idempotently
+# Add MONGO_URI, JWT_SECRET, JDOODLE_CLIENT_ID, JDOODLE_CLIENT_SECRET, and optional keys in server/.env
+npm run seed        # Idempotently seeds all 53 curated problems into MongoDB
 npm run dev         # Starts Express server with nodemon on http://localhost:5000
 ```
 
-### 2. Frontend Setup
+### 2. Configure & Run Frontend
 
 ```bash
-cd client
+cd ../client
 npm install
 cp .env.example .env
-# Populate VITE_API_URL (e.g. http://localhost:5000) and optional VITE_GOOGLE_CLIENT_ID
-npm run dev         # Starts Vite dev server on http://localhost:5173
+# Keep VITE_API_URL=http://localhost:5000 (or omit to use Vite's /api proxy)
+npm run dev         # Starts Vite development server on http://localhost:5173
 ```
 
-### 3. Running Backend Tests
+### 3. Build & Run Backend Tests
 
 ```bash
-cd server
-npm test            # Runs streak, auth, problem, seed, execution, submission, AI & security suites
+# Production frontend bundle check
+cd client && npm run build
+
+# Backend automated suites (requires MongoDB connectivity in server/.env)
+cd ../server && npm test
 ```
+
+> **Note:** In `submissionTest.js`, end-to-end live `POST /api/submissions/submit` assertions automatically skip when live JDoodle credentials are unavailable or daily execution credits are exhausted, while all auth, seeding, routing, security, AI, and mocked execution assertions continue running.
 
 ---
 
 ## Environment Variables
 
+Templates are committed in [server/.env.example](server/.env.example) and [client/.env.example](client/.env.example). Keep actual secrets solely in local `.env` files (gitignored) or hosting platform dashboards.
+
 ### Backend (`server/.env`)
+
 | Variable | Required | Description |
 |---|---|---|
-| `PORT` | No | API server port (default `5000`) |
-| `NODE_ENV` | No | `development`, `test`, or `production` |
-| `MONGO_URI` | Yes | MongoDB connection string |
-| `JWT_SECRET` | Yes (prod) | Strong signing secret for JWT authentication |
-| `JWT_EXPIRES_IN` | No | JWT expiration window (default `7d`) |
-| `CLIENT_URL` | Yes (prod) | Comma-separated allowed frontend origin(s) for CORS & OAuth |
-| `TRUST_PROXY` | No | Express `trust proxy` hop count in production (`1` for Render/Railway; default `1`) |
-| `APP_TIMEZONE` | No | IANA timezone for calendar-day streak tracking (default `Asia/Kolkata`) |
-| `JDOODLE_API_URL` | No | JDoodle execution endpoint (default `https://api.jdoodle.com/v1/execute`) |
-| `JDOODLE_CLIENT_ID` | Yes | JDoodle API client ID |
-| `JDOODLE_CLIENT_SECRET` | Yes | JDoodle API client secret |
-| `GEMINI_API_KEY` | No | Google Gemini API key (uses deterministic fallback if unset) |
+| `PORT` | No | HTTP server port (default `5000`; `10000` in [render.yaml](render.yaml)) |
+| `NODE_ENV` | Yes (prod) | `development`, `test`, or `production` |
+| `MONGO_URI` | Yes | MongoDB Atlas or local MongoDB connection URI |
+| `JWT_SECRET` | Yes (prod) | Strong random secret; server startup fails fast in production if missing or placeholder |
+| `JWT_EXPIRES_IN` | No | Token expiration lifetime (default `7d`) |
+| `CLIENT_URL` | Yes (prod) | Comma-separated allowed frontend origin(s) for CORS & GitHub OAuth redirect |
+| `TRUST_PROXY` | No | Express `trust proxy` hop count in production (`1` on Render; default `1`) |
+| `APP_TIMEZONE` | No | IANA timezone used for calendar-day streaks (default `Asia/Kolkata`) |
+| `JDOODLE_API_URL` | No | JDoodle compiler endpoint (default `https://api.jdoodle.com/v1/execute`) |
+| `JDOODLE_CLIENT_ID` | Yes | JDoodle Compiler API client ID |
+| `JDOODLE_CLIENT_SECRET` | Yes | JDoodle Compiler API client secret |
+| `GEMINI_API_KEY` | No | Google Gemini API key (uses deterministic fallback if omitted) |
 | `AI_PROVIDER` | No | `gemini` (default) or `openai` |
-| `AI_MODEL` | No | Model identifier (e.g., `gemini-2.5-flash`) |
-| `GITHUB_CLIENT_ID` | No | GitHub OAuth app client ID |
-| `GITHUB_CLIENT_SECRET` | No | GitHub OAuth app client secret |
-| `GITHUB_CALLBACK_URL` | No | GitHub OAuth callback URL (`https://<api-domain>/api/auth/github/callback`) |
+| `AI_MODEL` | No | Target model name (for example `gemini-2.5-flash`) |
+| `AI_BASE_URL` | No | Optional custom base URL when `AI_PROVIDER=openai` |
+| `OPENAI_API_KEY` | No | Optional API key when `AI_PROVIDER=openai` |
+| `GITHUB_CLIENT_ID` | No | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | No | GitHub OAuth App client secret |
+| `GITHUB_CALLBACK_URL` | No | GitHub OAuth callback (`https://<api-domain>/api/auth/github/callback`) |
 
 ### Frontend (`client/.env`)
+
 | Variable | Required | Description |
 |---|---|---|
-| `VITE_API_URL` | Yes (prod) | Public backend API base URL (e.g., `https://brainbyte-api.onrender.com`) |
-| `VITE_GOOGLE_CLIENT_ID` | No | Google OAuth Web Client ID |
+| `VITE_API_URL` | Yes (prod) | Public backend API base URL (for example `https://brainbyte-pah1.onrender.com`) |
+| `VITE_GOOGLE_CLIENT_ID` | No | Google OAuth Web Client ID (Google button hides automatically if omitted) |
 
 ---
 
-## API Documentation
+## API Endpoints
 
-| Method | Endpoint | Auth | Description |
+| Method | Endpoint | Auth | Purpose |
 |---|---|---|---|
-| `GET` | `/api/health` | Public | Server uptime and MongoDB connection status |
-| `POST` | `/api/auth/register` | Public | Register user with email/password & return JWT |
-| `POST` | `/api/auth/login` | Public | Authenticate user & sync daily streak |
-| `POST` | `/api/auth/google` | Public | Verify Google access token & sign in/link user |
-| `GET` | `/api/auth/github` | Public | Start GitHub OAuth flow with CSRF state cookie |
-| `GET` | `/api/auth/github/callback` | Public | Complete GitHub OAuth & redirect with `#token=...` |
-| `GET` | `/api/auth/me` | Bearer JWT | Get authenticated user profile |
-| `GET` | `/api/problems` | Public | List/filter problems + curriculum difficulty counts |
-| `GET` | `/api/problems/:identifier` | Public | Fetch problem by slug/ID (strips hidden test cases) |
-| `POST` | `/api/problems` | Bearer JWT | Create a custom problem |
-| `PUT` | `/api/problems/:identifier` | Bearer JWT | Update problem (creator only) |
-| `DELETE` | `/api/problems/:identifier` | Bearer JWT | Delete problem (creator only) |
-| `POST` | `/api/problems/:id/save` | Bearer JWT | Toggle bookmark on a problem |
-| `GET` | `/api/problems/saved/me` | Bearer JWT | Get user's bookmarked problems |
-| `POST` | `/api/submissions/run` | Bearer JWT | Transient code run against visible cases or custom `stdin` |
-| `POST` | `/api/submissions/submit` | Bearer JWT | Grade all test cases, persist submission, award XP & streak |
-| `GET` | `/api/submissions/me` | Bearer JWT | Get filtered submission history for current user |
-| `GET` | `/api/submissions/:id` | Bearer JWT | Get single submission details (owner only) |
-| `GET` | `/api/submissions/stats/me` | Bearer JWT | Get solved counts, XP, streaks, and curriculum totals |
-| `POST` | `/api/ai/hint` | Bearer JWT | Generate non-spoiler problem hint |
-| `POST` | `/api/ai/explain` | Bearer JWT | Explain code logic and Big-O complexity |
-| `POST` | `/api/ai/debug` | Bearer JWT | Analyze bugs using failing test output |
+| `GET` | `/api/health` | Public | Server uptime and MongoDB connection state |
+| `POST` | `/api/auth/register` / `/signup` | Public | Register user and issue JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate credentials and sync streak |
+| `POST` | `/api/auth/google` | Public | Verify Google access token and issue JWT |
+| `GET` | `/api/auth/github` | Public | Redirect to GitHub OAuth with CSRF `state` cookie |
+| `GET` | `/api/auth/github/callback` | Public | Exchange code, link user, redirect to `/auth/github/success#token=...` |
+| `GET` | `/api/auth/me` | Bearer JWT | Fetch current user profile with effective streak |
+| `GET` | `/api/problems` | Public | Filter/search problems with dynamic difficulty counts |
+| `GET` | `/api/problems/:identifier` | Public | Retrieve single problem by slug/ID (`isHidden` cases stripped) |
+| `POST` | `/api/problems` | Bearer JWT | Create custom problem |
+| `PUT` / `DELETE` | `/api/problems/:identifier` | Bearer JWT | Update or delete custom problem (`403` for non-creators) |
+| `POST` | `/api/problems/:id/save` | Bearer JWT | Toggle bookmark in `savedProblems` |
+| `GET` | `/api/problems/saved/me` | Bearer JWT | List bookmarked problems |
+| `POST` | `/api/submissions/run` | Bearer JWT | Transient code execution against sample cases or custom `stdin` |
+| `POST` | `/api/submissions/submit` | Bearer JWT | Evaluate all test cases, persist submission, award XP & streak |
+| `GET` | `/api/submissions/me` | Bearer JWT | Query submission history (`problemId`, `slug`, `verdict`, `language`) |
+| `GET` | `/api/submissions/:id` | Bearer JWT | Fetch single submission details (owner only) |
+| `GET` | `/api/submissions/stats/me` | Bearer JWT | Solved counts, difficulty totals, XP, streak, and acceptance rate |
+| `POST` | `/api/ai/hint` / `explain` / `debug` | Bearer JWT | Request non-spoiler hints, complexity breakdown, or bug analysis |
 
 ---
 
-## Application Screenshots
+## Deployment Architecture
 
-### Desktop Views
+The repository ships ready-to-use deployment configurations for split frontend/backend hosting:
 
-| Login & Brand Hero | Problem Catalog |
-|---|---|
-| ![Login Desktop](docs/screenshots/login-desktop.png) | ![Problems Desktop](docs/screenshots/problems-desktop.png) |
-
-| Workspace (Accepted + Test Breakdown) | AI Coding Assistant |
-|---|---|
-| ![Workspace Desktop](docs/screenshots/workspace-desktop.png) | ![AI Assistant Desktop](docs/screenshots/workspace-ai-desktop.png) |
-
-| Submission History | Progress Dashboard |
-|---|---|
-| ![Submissions Desktop](docs/screenshots/submissions-desktop.png) | ![Progress Desktop](docs/screenshots/progress-desktop.png) |
-
-### Mobile Views (`390px`)
-
-| Problems (Mobile) | Workspace Problem Tab | Workspace Code Tab | Progress (Mobile) |
-|---|---|---|---|
-| ![Problems Mobile](docs/screenshots/problems-mobile.png) | ![Workspace Mobile Problem](docs/screenshots/workspace-mobile-problem.png) | ![Workspace Mobile Code](docs/screenshots/workspace-mobile-code.png) | ![Progress Mobile](docs/screenshots/progress-mobile.png) |
+1. **Database (MongoDB Atlas)**: Provision a cluster, configure network access for Render, and run `MONGO_URI="<atlas-uri>" npm run seed` inside `server/` once to populate all 53 problems.
+2. **Backend (Render via [render.yaml](render.yaml))**:
+   - Deploys `server/` (`npm install`, `npm start`, health check `/api/health`) on Node runtime with `TRUST_PROXY=1`.
+   - Set `CLIENT_URL=https://brain-byte-gamma.vercel.app`, `MONGO_URI`, `JWT_SECRET`, JDoodle/Gemini credentials, and GitHub callback URL (`https://brainbyte-pah1.onrender.com/api/auth/github/callback`).
+3. **Frontend (Vercel via [client/vercel.json](client/vercel.json) or Netlify via [client/public/_redirects](client/public/_redirects))**:
+   - Build root `client/` (`npm run build`, output directory `dist`) with SPA rewrites routing deep links like `/problems/two-sum` back to `index.html`.
+   - Configure `VITE_API_URL=https://brainbyte-pah1.onrender.com` and `VITE_GOOGLE_CLIENT_ID`, and whitelist `https://brain-byte-gamma.vercel.app` under Google Cloud Authorized JavaScript Origins.
 
 ---
 
-## Deployment Instructions
+## Free-Tier Operational Limitations
 
-Recommended free-tier hosting architecture: **MongoDB Atlas** (Database) + **Render** (Node.js API via `render.yaml`) + **Vercel** or **Netlify** (Static Vite frontend via `client/vercel.json` / `client/public/_redirects`).
-
-1. **Database (MongoDB Atlas)**: Create a cluster, whitelist Render outbound access (or configure VPC/network access), and run `MONGO_URI="<atlas-uri>" npm run seed` inside `server/` once to populate all 53 problems.
-2. **Backend (Render)**:
-   - Connect your GitHub repository and deploy using `render.yaml` (`rootDir: server`, `buildCommand: npm install`, `startCommand: npm start`, `healthCheckPath: /api/health`).
-   - Set environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL=https://<your-frontend-domain>`, `JDOODLE_CLIENT_ID`, `JDOODLE_CLIENT_SECRET`, `GEMINI_API_KEY`, and OAuth keys.
-   - Update your GitHub OAuth App callback URL to `https://<your-api-domain>/api/auth/github/callback` and set `GITHUB_CALLBACK_URL` accordingly.
-3. **Frontend (Vercel / Netlify)**:
-   - Set root directory to `client`, build command to `npm run build`, output directory to `dist`.
-   - Set `VITE_API_URL=https://<your-api-domain>` and `VITE_GOOGLE_CLIENT_ID=<your-google-client-id>`.
-   - Add `https://<your-frontend-domain>` to Google Cloud Console Authorized JavaScript Origins if using Google Sign-In.
-
-### Live Demo
-- *Pending public deployment (ready for Render + Vercel/Netlify deployment).*
-
----
-
-## Future Improvements
-
-- Add self-hosted Judge0 / Piston container option or batched stdin runner to avoid JDoodle free-tier daily execution quota limits (`HTTP 429`).
-- Add forgot-password email verification and password reset flow via transactional email.
-- Support community/admin problem authoring UI and discussion comments per problem.
-- Add automated frontend Vitest + React Testing Library unit tests in CI alongside the backend suite.
+- **Render Free Instance Cold Starts**: Render's free web service spins down after periods of inactivity, so the initial API request or OAuth callback after idle may experience a ~30–60 second cold start.
+- **JDoodle Free Daily Credit Quota**: Code execution relies on JDoodle's free daily API allowance. If daily credits are exhausted (`HTTP 429`), BrainByte returns `502` with `Execution Provider Error` and avoids storing failed `Submission` records or altering acceptance rate.
+- **Google Gemini Quotas & Offline Fallback**: AI mentoring adheres to Gemini API rate/quota limits; if unavailable or unconfigured, requests gracefully fall back to deterministic template responses in [aiService.js](server/src/services/aiService.js).
+- **Single-Instance In-Memory Rate Limiter**: Fixed-window limiters in [security.js](server/src/middleware/security.js) store IP counters in process memory, which fits single-instance free hosting and would require Redis for multi-instance horizontal scaling.
+- **MongoDB Atlas M0 Shared Storage**: Free cluster storage and concurrent connection limits apply.
 
 ---
 
 ## Author
 
 **Luv Agarwal**  
-Built as a full-stack algorithmic practice platform for developer skill building and technical interview preparation.
+GitHub: [@luv2501](https://github.com/luv2501) · Project Repository: [github.com/luv2501/BrainByte](https://github.com/luv2501/BrainByte)
